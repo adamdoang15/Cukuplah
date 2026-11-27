@@ -1,0 +1,35 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import type { AnalyticsPeriod } from "../queries";
+
+const PERIODS: { id: AnalyticsPeriod; label: string }[] = [
+  { id: "this_month", label: "Bulan Ini" },
+  { id: "last_month", label: "Bulan Lalu" },
+  { id: "3m", label: "3 Bulan" },
+  { id: "6m", label: "6 Bulan" },
+  { id: "year", label: "Tahun Ini" },
+];
+
+export function PeriodFilterBar({ active }: { active: AnalyticsPeriod }) {
+  const router = useRouter();
+
+  return (
+    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      {PERIODS.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          onClick={() => router.replace(`/analytics?period=${p.id}`)}
+          className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+            active === p.id
+              ? "bg-[#0F2854] text-white shadow-sm"
+              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+}

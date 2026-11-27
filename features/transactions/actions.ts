@@ -1,0 +1,99 @@
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentWorkspace } from "@/features/family/queries";
+import { transactionSchema } from "./schemas";
+
+export interface TxActionResult {
+  error?: string;
+  success?: string;
+}
+
+export async function createTransactionAction(
+  _: TxActionResult,
+  formData: FormData,
+): Promise<TxActionResult> {
+  const parsed = transactionSchema.safeParse({
+    type: formData.get("type"),
+    amount: formData.get("amount"),
+    categoryId: formData.get("categoryId"),
+    transactionDate: formData.get("transactionDate"),
+    note: formData.get("note"),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Input tidak valid" };
+
+  const workspace = await getCurrentWorkspace();
+  if (!workspace) return { error: "Sesi atau workspace tidak ditemukan." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_ledger_transaction", {
+    p_family_id: workspace.family.id,
+    p_type: parsed.data.type,
+    p_amount: parsed.data.amount,
+    p_category_id: parsed.data.categoryId,
+    p_savings_goal_id: null,
+    p_transaction_date: parsed.data.transactionDate,
+    p_note: parsed.data.note || null,
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  return {
+    success: `${parsed.data.type === "CASH_IN" ? "Pemasukan" : "Pengeluaran"} berhasil dicatat.`,
+  };
+}
+
+export async function updateTransactionAction(
+  _: TxActionResult,
+  formData: FormData,
+): Promise<TxActionResult> {
+  const parsed = transactionSchema.safeParse({
+    id: formData.get("id"),
+    type: formData.get("type"),
+    amount: formData.get("amount"),
+    categoryId: formData.get("categoryId"),
+    transactionDate: formData.get("transactionDate"),
+    note: formData.get("note"),
+  });
+  if (!parsed.success || !parsed.data.id) {
+    return { error: parsed.error?.issues[0]?.message ?? "Data transaksi tidak valid" };
+  }
+
+  const workspace = await getCurrentWorkspace();
+  if (!workspace) return { error: "Sesi berakhir." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_ledger_transaction", {
+    p_tx_id: parsed.data.id,
+    p_type: parsed.data.type,
+    p_amount: parsed.data.amount,
+    p_category_id: parsed.data.categoryId,
+    p_savings_goal_id: null,
+    p_transaction_date: parsed.data.transactionDate,
+    p_note: parsed.data.note || null,
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  return { success: "Transaksi berhasil diperbarui." };
+}
+
+export async function deleteTransactionAction(txId: string): Promise<TxActionResult> {
+  if (!z.string().uuid().safeParse(txId).success) {
+    return { error: "ID transaksi tidak valid." };
+  }
+
+  const workspace = await getCurrentWorkspace();
+  if (!workspace) return { error: "Sesi berakhir." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_ledger_transaction", { p_tx_id: txId });
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  return { success: "Transaksi dihapus & saldo otomatis dihitung ulang." };
+}
