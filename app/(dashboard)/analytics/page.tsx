@@ -42,18 +42,19 @@ export default async function AnalyticsPage({
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <PeriodFilterBar active={period} />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <HealthMetricsGrid savingsRate={data.savingsRate} expenseRatio={data.expenseRatio} />
-        <MemberContributionCard
-          totalTxCount={data.totalTxCount}
-          contributions={data.memberContributions}
-        />
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <CashflowBarChart data={data.monthlyTrend} />
-        <ExpenseDonutChart breakdown={data.expenseBreakdown} total={data.totalBreakdown} />
-      </div>
+      <PeriodFilterBar active={period}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <HealthMetricsGrid savingsRate={data.savingsRate} expenseRatio={data.expenseRatio} />
+          <MemberContributionCard
+            totalTxCount={data.totalTxCount}
+            contributions={data.memberContributions}
+          />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <CashflowBarChart data={data.monthlyTrend} />
+          <ExpenseDonutChart breakdown={data.expenseBreakdown} total={data.totalBreakdown} />
+        </div>
+      </PeriodFilterBar>
     </div>
   );
 }

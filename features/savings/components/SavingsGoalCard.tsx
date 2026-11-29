@@ -41,7 +41,7 @@ export function SavingsGoalCard({
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
       <div className="flex items-start justify-between gap-2">
-        <Link href={`/savings/${goal.id}`} className="flex items-center gap-3 min-w-0 flex-1 group">
+        <Link href={`/savings/${goal.id}`} className="flex items-center gap-3 min-w-0 flex-1 group active:opacity-75 transition">
           <div
             className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
             style={{ backgroundColor: `${goal.color}18`, color: goal.color }}
