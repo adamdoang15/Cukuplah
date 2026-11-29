@@ -136,7 +136,7 @@ function TransactionDrawerForm({
               name="note"
               type="text"
               defaultValue={editTx?.note ?? ""}
-              placeholder="Misal: Belanja lauk"
+              placeholder={isIn ? "Misal: Gaji bulanan, THR" : "Misal: Belanja lauk"}
               className="w-full min-h-[44px] mt-1 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
             />
           </div>
