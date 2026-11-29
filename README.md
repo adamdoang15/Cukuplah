@@ -32,6 +32,7 @@
    5. `supabase/migrations/0005_performance_indexes_and_rpcs.sql`
    6. `supabase/migrations/0006_push_subscriptions.sql`
    7. `supabase/migrations/0007_delete_savings_goal_rpc.sql`
+   8. `supabase/migrations/0008_update_expense_categories.sql`
 
 4. **Jalankan server development:**
    ```bash

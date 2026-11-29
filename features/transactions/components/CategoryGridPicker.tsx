@@ -9,16 +9,35 @@ interface CategoryGridPickerProps {
   onSelect: (id: string) => void;
 }
 
+const CATEGORY_ORDER = new Map<string, number>([
+  ["Makan & Minum", 1],
+  ["Tagihan & Utilitas", 2],
+  ["Transportasi", 3],
+  ["Kebutuhan Rumah", 4],
+  ["Kesehatan", 5],
+  ["Pendidikan & Anak", 6],
+  ["Belanja & Gaya Hidup", 7],
+  ["Sosial & Sedekah", 8],
+  ["Cicilan", 9],
+  ["Lainnya", 999],
+]);
+
 export function CategoryGridPicker({
   categories,
   selectedId,
   onSelect,
 }: CategoryGridPickerProps) {
+  const ordered = [...categories].sort((a, b) => {
+    const oa = CATEGORY_ORDER.get(a.name) ?? 500;
+    const ob = CATEGORY_ORDER.get(b.name) ?? 500;
+    return oa !== ob ? oa - ob : a.name.localeCompare(b.name, "id");
+  });
+
   return (
     <div>
       <span className="text-[11px] font-bold text-slate-600">Pilih Kategori</span>
       <div className="grid grid-cols-3 gap-2 mt-1.5">
-        {categories.map((cat) => {
+        {ordered.map((cat) => {
           const selected = cat.id === selectedId;
           return (
             <button
