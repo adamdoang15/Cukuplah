@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { formatIDR } from "@/lib/formatters";
 import { notifyFamilyMembers } from "@/lib/push";
-import { invalidateAnalyticsCache, rateLimit } from "@/lib/redis";
+import { invalidateFamilyDataCaches, rateLimit } from "@/lib/redis";
 import { transactionSchema } from "./schemas";
 
 export interface TxActionResult {
@@ -48,7 +48,7 @@ export async function createTransactionAction(
 
   if (error) return { error: error.message };
 
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
   notifyFamilyMembers({
     familyId: workspace.family.id,
@@ -94,7 +94,7 @@ export async function updateTransactionAction(
 
   if (error) return { error: error.message };
 
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
   notifyFamilyMembers({
     familyId: workspace.family.id,
@@ -118,7 +118,7 @@ export async function deleteTransactionAction(txId: string): Promise<TxActionRes
   const { error } = await supabase.rpc("delete_ledger_transaction", { p_tx_id: txId });
   if (error) return { error: error.message };
 
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Transaksi dihapus & saldo otomatis dihitung ulang." };
 }

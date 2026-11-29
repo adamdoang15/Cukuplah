@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { advanceDate } from "@/lib/calculations";
 import { getTodayWIB } from "@/lib/formatters";
-import { acquireLock, invalidateAnalyticsCache, redisDel } from "@/lib/redis";
+import { acquireLock, invalidateFamilyDataCaches, redisDel } from "@/lib/redis";
 
 function isValidCronAuth(authHeader: string | null, secret: string | undefined): boolean {
   if (!authHeader || !secret) return false;
@@ -68,7 +68,7 @@ async function handleCron(request: Request) {
         .eq("id", item.id);
     }
 
-    await Promise.all(Array.from(touchedFamilies).map((fid) => invalidateAnalyticsCache(fid)));
+    await Promise.all(Array.from(touchedFamilies).map((fid) => invalidateFamilyDataCaches(fid)));
 
     return NextResponse.json({ ok: true, processed, date: todayIso });
   } finally {

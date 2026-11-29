@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { formatIDR } from "@/lib/formatters";
 import { notifyFamilyMembers } from "@/lib/push";
-import { invalidateAnalyticsCache } from "@/lib/redis";
+import { invalidateDashboardCache, invalidateFamilyDataCaches } from "@/lib/redis";
 import { savingsGoalSchema, savingsTransferSchema } from "./schemas";
 
 export interface SavingsActionResult {
@@ -45,7 +45,7 @@ export async function createSavingsGoalAction(
   });
 
   if (error) return { error: error.message };
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Target tabungan "${parsed.data.name}" berhasil dibuat!` };
 }
@@ -87,7 +87,7 @@ export async function updateSavingsGoalAction(
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Target "${parsed.data.name}" diperbarui.` };
 }
@@ -120,7 +120,7 @@ export async function transferSavingsAction(
   });
 
   if (error) return { error: error.message };
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
 
   const actionVerb =
@@ -158,7 +158,7 @@ export async function deleteSavingsGoalAction(goalId: string): Promise<SavingsAc
   const { error } = await supabase.rpc("delete_savings_goal", { p_goal_id: goalId });
   if (error) return { error: error.message };
 
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Target tabungan dihapus." };
 }

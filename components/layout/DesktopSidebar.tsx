@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -12,6 +13,9 @@ interface DesktopSidebarProps {
 
 export function DesktopSidebar({ familyName, periodLabel }: DesktopSidebarProps) {
   const pathname = usePathname();
+  const [optimisticHref, setOptimisticHref] = useState<{ from: string; to: string } | null>(null);
+  const currentPath =
+    optimisticHref && optimisticHref.from === pathname ? optimisticHref.to : pathname;
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 bg-white border-r border-slate-200/80 p-4">
@@ -33,12 +37,16 @@ export function DesktopSidebar({ familyName, periodLabel }: DesktopSidebarProps)
 
         <nav aria-label="Navigasi desktop" className="space-y-1">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            const isActive = href === "/" ? currentPath === "/" : currentPath.startsWith(href);
             return (
               <Link
                 key={href}
                 href={href}
-                className={`min-h-[44px] px-3 rounded-xl flex items-center gap-3 text-sm font-semibold transition ${
+                prefetch={true}
+                onClick={() => {
+                  if (href !== pathname) setOptimisticHref({ from: pathname, to: href });
+                }}
+                className={`min-h-[44px] px-3 rounded-xl flex items-center gap-3 text-sm font-semibold transition active:scale-[0.98] ${
                   isActive
                     ? "bg-sky-50 text-[#0F2854] border border-sky-200/70"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"

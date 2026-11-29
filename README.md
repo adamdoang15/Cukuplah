@@ -38,6 +38,10 @@
    bun run dev
    ```
 
+## Tips Deploy Produksi (Vercel)
+- Samakan region **Vercel Functions** (mis. Singapore `sin1`), **Supabase**, dan **Upstash Redis** agar latensi di Indonesia tetap rendah.
+- Untuk mengetes kecepatan asli di HP secara lokal, jalankan `bun run build && bun run start` (bukan `bun run dev`).
+
 ## Verifikasi Build
 ```bash
 bun x tsc --noEmit

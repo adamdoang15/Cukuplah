@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { advanceDate } from "@/lib/calculations";
 import { getTodayWIB } from "@/lib/formatters";
-import { invalidateAnalyticsCache } from "@/lib/redis";
+import { invalidateDashboardCache, invalidateFamilyDataCaches } from "@/lib/redis";
 import { confirmRecurringSchema, createRecurringSchema } from "./schemas";
 
 export interface RecurringActionResult {
@@ -54,6 +54,7 @@ export async function createRecurringAction(
   });
 
   if (error) return { error: error.message };
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Jadwal "${parsed.data.title}" berhasil ditambahkan.` };
 }
@@ -102,7 +103,7 @@ export async function confirmRecurringAction(
     .eq("id", rec.id)
     .eq("family_id", workspace.family.id);
 
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `${rec.title} berhasil dicatat!` };
 }
@@ -133,6 +134,7 @@ export async function skipRecurringAction(recurringId: string): Promise<Recurrin
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Jadwal "${rec.title}" dilewati ke periode berikutnya.` };
 }
@@ -153,6 +155,7 @@ export async function deleteRecurringAction(recurringId: string): Promise<Recurr
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Jadwal rutin dihapus." };
 }

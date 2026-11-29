@@ -40,7 +40,7 @@ export async function getActiveCategories(familyId: string): Promise<CategoryRow
     .eq("is_archived", false)
     .order("name", { ascending: true });
   const rows = data ?? [];
-  await redisSet(cacheKey, rows, 3600);
+  redisSet(cacheKey, rows, 3600);
   return rows;
 }
 
