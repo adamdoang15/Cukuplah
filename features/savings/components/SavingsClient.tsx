@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { PiggyBank } from "lucide-react";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ToastBanner } from "@/components/ui/ToastBanner";
+import { formatIDR } from "@/lib/formatters";
 import type { SavingsGoalRow } from "@/types/database.types";
+import { deleteSavingsGoalAction } from "../actions";
 import { NewGoalModal } from "./NewGoalModal";
 import { SavingsActionDrawer, type SavingsActionType } from "./SavingsActionDrawer";
 import { SavingsGoalCard } from "./SavingsGoalCard";
@@ -33,19 +36,32 @@ export function SavingsClient({
     type: SavingsActionType;
     goalId: string;
   }>({ open: false, type: "SAVINGS_DEPOSIT", goalId: "" });
-  const [toast, setToast] = useState<string | null>(null);
+  const [deleteGoal, setDeleteGoal] = useState<SavingsGoalRow | null>(null);
+  const [toast, setToast] = useState<{ msg: string; variant: "success" | "error" } | null>(null);
+  const [isDeleting, startDeleteTransition] = useTransition();
 
   const totalSavings = goals.reduce((s, g) => s + g.current_amount, 0);
   const totalTarget = goals.reduce((s, g) => s + g.target_amount, 0);
 
-  function showToast(msg: string) {
-    setToast(msg);
+  function showToast(msg: string, variant: "success" | "error" = "success") {
+    setToast({ msg, variant });
     setTimeout(() => setToast(null), 3200);
+  }
+
+  function handleDeleteConfirm() {
+    if (!deleteGoal) return;
+    const goalId = deleteGoal.id;
+    startDeleteTransition(async () => {
+      const res = await deleteSavingsGoalAction(goalId);
+      setDeleteGoal(null);
+      if (res.error) showToast(res.error, "error");
+      else if (res.success) showToast(res.success, "success");
+    });
   }
 
   return (
     <div className="space-y-3.5">
-      {toast && <ToastBanner message={toast} variant="success" />}
+      {toast && <ToastBanner message={toast.msg} variant={toast.variant} />}
 
       <SavingsSummaryCard
         totalSavings={totalSavings}
@@ -64,6 +80,7 @@ export function SavingsClient({
               currentMonth={currentMonth}
               todayIso={todayIso}
               onEdit={(g) => setGoalModal({ open: true, editGoal: g })}
+              onDelete={(g) => setDeleteGoal(g)}
               onAction={(type, goalId) => setActionModal({ open: true, type, goalId })}
             />
           ))}
@@ -96,6 +113,44 @@ export function SavingsClient({
         todayIso={todayIso}
         onSuccess={showToast}
       />
+
+      <BottomSheet
+        open={Boolean(deleteGoal)}
+        onClose={() => !isDeleting && setDeleteGoal(null)}
+        title="Hapus Target Tabungan?"
+      >
+        {deleteGoal && (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Target <b className="text-slate-900">{deleteGoal.name}</b> akan dihapus dari daftar aktif.
+            </p>
+            {deleteGoal.current_amount > 0 && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-900">
+                Sisa saldo <b>{formatIDR(deleteGoal.current_amount)}</b> akan otomatis dikembalikan ke{" "}
+                <b>Saldo Utama</b>.
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteGoal(null)}
+                className="min-h-[44px] rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteConfirm}
+                className="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white active:scale-95 disabled:opacity-60 transition"
+              >
+                {isDeleting ? "Menghapus..." : "Ya, Hapus Target"}
+              </button>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
     </div>
   );
 }

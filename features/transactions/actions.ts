@@ -4,6 +4,8 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { formatIDR } from "@/lib/formatters";
+import { notifyFamilyMembers } from "@/lib/push";
 import { invalidateFamilyDataCaches, rateLimit } from "@/lib/redis";
 import { transactionSchema } from "./schemas";
 
@@ -48,6 +50,13 @@ export async function createTransactionAction(
 
   await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
+  notifyFamilyMembers({
+    familyId: workspace.family.id,
+    actorUserId: workspace.user.id,
+    title: `${workspace.profile.full_name} mencatat ${parsed.data.type === "CASH_IN" ? "Pemasukan" : "Pengeluaran"}`,
+    body: `${formatIDR(parsed.data.amount)}${parsed.data.note ? ` • ${parsed.data.note}` : ""}`,
+    url: "/transactions",
+  });
   return {
     success: `${parsed.data.type === "CASH_IN" ? "Pemasukan" : "Pengeluaran"} berhasil dicatat.`,
   };
@@ -87,6 +96,13 @@ export async function updateTransactionAction(
 
   await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
+  notifyFamilyMembers({
+    familyId: workspace.family.id,
+    actorUserId: workspace.user.id,
+    title: `${workspace.profile.full_name} mengubah transaksi`,
+    body: `${parsed.data.type === "CASH_IN" ? "Pemasukan" : "Pengeluaran"} ${formatIDR(parsed.data.amount)}${parsed.data.note ? ` • ${parsed.data.note}` : ""}`,
+    url: "/transactions",
+  });
   return { success: "Transaksi berhasil diperbarui." };
 }
 

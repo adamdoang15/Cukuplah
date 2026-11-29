@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownToLine, Calendar, ChevronRight, CornerUpLeft, Pencil, ShoppingBag } from "lucide-react";
+import { ArrowDownToLine, Calendar, ChevronRight, CornerUpLeft, Pencil, ShoppingBag, Trash2 } from "lucide-react";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { getMonthsRemaining, getRecommendedMonthly } from "@/lib/calculations";
 import { formatDateIndo, formatIDR } from "@/lib/formatters";
@@ -13,6 +13,7 @@ interface SavingsGoalCardProps {
   currentMonth: number;
   todayIso: string;
   onEdit: (goal: SavingsGoalRow) => void;
+  onDelete: (goal: SavingsGoalRow) => void;
   onAction: (action: "SAVINGS_DEPOSIT" | "SAVINGS_WITHDRAW" | "SAVINGS_EXPENSE", goalId: string) => void;
 }
 
@@ -22,6 +23,7 @@ export function SavingsGoalCard({
   currentMonth,
   todayIso,
   onEdit,
+  onDelete,
   onAction,
 }: SavingsGoalCardProps) {
   const pct = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
@@ -77,6 +79,14 @@ export function SavingsGoalCard({
             className="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center"
           >
             <Pencil className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(goal)}
+            aria-label={`Hapus target ${goal.name}`}
+            className="w-8 h-8 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

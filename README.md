@@ -22,6 +22,7 @@
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `CRON_SECRET`
    - *(Opsional)* `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` untuk rate limiting, cron lock, dan cache Redis (semua key otomatis memakai prefix `cukuplah:` sehingga aman berbagi instance Redis dengan aplikasi lain)
+   - *(Opsional)* `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, & `VAPID_SUBJECT` untuk Web Push Notification keluarga (generate gratis dengan `bun x web-push generate-vapid-keys`)
 
 3. **Jalankan migrasi database di Supabase SQL Editor secara berurutan:**
    1. `supabase/migrations/0001_initial_schema.sql`
@@ -29,6 +30,8 @@
    3. `supabase/migrations/0003_fix_public_grants.sql`
    4. `supabase/migrations/0004_security_hardening.sql`
    5. `supabase/migrations/0005_performance_indexes_and_rpcs.sql`
+   6. `supabase/migrations/0006_push_subscriptions.sql`
+   7. `supabase/migrations/0007_delete_savings_goal_rpc.sql`
 
 4. **Jalankan server development:**
    ```bash
