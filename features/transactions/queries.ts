@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { redisGet, redisSet } from "@/lib/redis";
 import type { CategoryRow, TransactionType } from "@/types/database.types";
 
 export interface TransactionWithRelations {
@@ -27,6 +28,10 @@ export interface TransactionFilters {
 }
 
 export async function getActiveCategories(familyId: string): Promise<CategoryRow[]> {
+  const cacheKey = `categories:${familyId}`;
+  const cached = await redisGet<CategoryRow[]>(cacheKey);
+  if (cached) return cached;
+
   const supabase = await createClient();
   const { data } = await supabase
     .from("categories")
@@ -34,7 +39,9 @@ export async function getActiveCategories(familyId: string): Promise<CategoryRow
     .eq("family_id", familyId)
     .eq("is_archived", false)
     .order("name", { ascending: true });
-  return data ?? [];
+  const rows = data ?? [];
+  await redisSet(cacheKey, rows, 3600);
+  return rows;
 }
 
 export async function getTransactions(
@@ -77,24 +84,20 @@ export async function getTransactions(
     query = query.eq("created_by", filters.createdBy);
   }
 
+  if (filters.search?.trim()) {
+    const q = filters.search.trim().replace(/[%_]/g, "\\$&");
+    query = query.ilike("note", `%${q}%`);
+  }
+
   if (filters.limit) {
     query = query.limit(filters.limit);
   }
 
   const { data } = await query;
-  const rows: TransactionWithRelations[] = (data ?? []).map((row) => ({
+  return (data ?? []).map((row) => ({
     ...row,
     category: Array.isArray(row.category) ? (row.category[0] ?? null) : row.category,
     savings_goal: Array.isArray(row.savings_goal) ? (row.savings_goal[0] ?? null) : row.savings_goal,
     author: Array.isArray(row.author) ? (row.author[0] ?? null) : row.author,
   }));
-
-  if (!filters.search?.trim()) return rows;
-  const q = filters.search.trim().toLowerCase();
-  return rows.filter((tx) => {
-    const noteMatch = (tx.note ?? "").toLowerCase().includes(q);
-    const catMatch = (tx.category?.name ?? "").toLowerCase().includes(q);
-    const goalMatch = (tx.savings_goal?.name ?? "").toLowerCase().includes(q);
-    return noteMatch || catMatch || goalMatch;
-  });
 }

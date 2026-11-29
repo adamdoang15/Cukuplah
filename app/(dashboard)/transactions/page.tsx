@@ -11,6 +11,7 @@ interface PageProps {
     category?: string;
     member?: string;
     q?: string;
+    limit?: string;
   }>;
 }
 
@@ -29,7 +30,9 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     month = pm;
   }
 
-  const [transactions, categories] = await Promise.all([
+  const pageLimit = Math.min(Math.max(Number(sp.limit) || 30, 30), 300);
+
+  const [rawTransactions, categories] = await Promise.all([
     getTransactions(workspace.family.id, {
       year: sp.period === "ALL" ? undefined : year,
       month: sp.period === "ALL" ? undefined : month,
@@ -37,13 +40,19 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
       categoryId: sp.category,
       createdBy: sp.member,
       search: sp.q,
+      limit: pageLimit + 1,
     }),
     getActiveCategories(workspace.family.id),
   ]);
 
+  const hasMore = rawTransactions.length > pageLimit;
+  const transactions = hasMore ? rawTransactions.slice(0, pageLimit) : rawTransactions;
+
   return (
     <TransactionsClient
       transactions={transactions}
+      hasMore={hasMore}
+      currentLimit={pageLimit}
       categories={categories}
       members={workspace.members}
       mainBalance={workspace.family.main_balance}

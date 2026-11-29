@@ -1,0 +1,74 @@
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const KEY_PREFIX = "cukuplah:";
+
+const withPrefix = (key: string) => (key.startsWith(KEY_PREFIX) ? key : `${KEY_PREFIX}${key}`);
+
+function isConfigured(): boolean {
+  return Boolean(REDIS_URL && REDIS_TOKEN);
+}
+
+async function pipeline(commands: unknown[][]): Promise<Array<{ result: unknown }> | null> {
+  if (!isConfigured()) return null;
+  try {
+    const res = await fetch(`${REDIS_URL}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${REDIS_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(commands),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as Array<{ result: unknown }>;
+  } catch {
+    return null;
+  }
+}
+
+export async function redisGet<T>(key: string): Promise<T | null> {
+  const res = await pipeline([["GET", withPrefix(key)]]);
+  const raw = res?.[0]?.result;
+  if (typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function redisSet(key: string, value: unknown, ttlSec: number): Promise<void> {
+  await pipeline([["SET", withPrefix(key), JSON.stringify(value), "EX", ttlSec]]);
+}
+
+export async function redisDel(...keys: string[]): Promise<void> {
+  if (keys.length === 0) return;
+  await pipeline([["DEL", ...keys.map(withPrefix)]]);
+}
+
+export async function rateLimit(key: string, limit: number, windowSec: number): Promise<boolean> {
+  const res = await pipeline([
+    ["INCR", withPrefix(key)],
+    ["EXPIRE", withPrefix(key), windowSec, "NX"],
+  ]);
+  if (!res) return true;
+  const count = Number(res[0]?.result ?? 0);
+  return count <= limit;
+}
+
+export async function acquireLock(key: string, ttlSec: number): Promise<boolean> {
+  const res = await pipeline([["SET", withPrefix(key), "1", "NX", "EX", ttlSec]]);
+  if (!res) return true;
+  return res[0]?.result === "OK";
+}
+
+const ANALYTICS_PERIODS = ["this_month", "last_month", "3m", "6m", "year"] as const;
+
+export async function invalidateAnalyticsCache(familyId: string): Promise<void> {
+  await redisDel(...ANALYTICS_PERIODS.map((p) => `analytics:${familyId}:${p}`));
+}
+
+export async function invalidateCategoriesCache(familyId: string): Promise<void> {
+  await redisDel(`categories:${familyId}`);
+}

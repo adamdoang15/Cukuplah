@@ -9,14 +9,17 @@ import { formatDateIndo, formatIDR, getTodayWIB } from "@/lib/formatters";
 
 export default async function SavingsDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ limit?: string }>;
 }) {
   const workspace = await getCurrentWorkspace();
   if (!workspace) redirect("/onboarding");
 
-  const { id } = await params;
-  const { goal, transactions } = await getSavingsGoalDetail(workspace.family.id, id);
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const limit = Math.min(Math.max(Number(sp.limit) || 30, 30), 300);
+  const { goal, transactions, hasMore } = await getSavingsGoalDetail(workspace.family.id, id, limit);
   if (!goal) notFound();
 
   const todayIso = getTodayWIB();
@@ -65,9 +68,19 @@ export default async function SavingsDetailPage({
       <section className="space-y-2">
         <h3 className="text-xs font-bold text-slate-700">Riwayat Tabungan ({transactions.length})</h3>
         {transactions.length > 0 ? (
-          transactions.map((tx) => (
-            <TransactionItem key={tx.id} tx={tx} members={workspace.members} todayIso={todayIso} />
-          ))
+          <>
+            {transactions.map((tx) => (
+              <TransactionItem key={tx.id} tx={tx} members={workspace.members} todayIso={todayIso} />
+            ))}
+            {hasMore && (
+              <Link
+                href={`/savings/${id}?limit=${limit + 30}`}
+                className="flex items-center justify-center w-full min-h-[44px] rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#1C4D8D] hover:bg-slate-50 transition"
+              >
+                Muat lebih banyak
+              </Link>
+            )}
+          </>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
             Belum ada mutasi pada pos tabungan ini.

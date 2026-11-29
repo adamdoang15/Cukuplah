@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { rateLimit } from "@/lib/redis";
 import {
   changePasswordSchema,
   updateFamilyNameSchema,
@@ -46,6 +47,11 @@ export async function changePasswordAction(
 
   const workspace = await getCurrentWorkspace();
   if (!workspace || !workspace.user.email) return { error: "Sesi berakhir." };
+
+  const allowed = await rateLimit(`rl:pw:${workspace.user.id}`, 5, 900);
+  if (!allowed) {
+    return { error: "Terlalu banyak percobaan ubah sandi. Coba lagi nanti." };
+  }
 
   const supabase = await createClient();
   const { error: verifyErr } = await supabase.auth.signInWithPassword({

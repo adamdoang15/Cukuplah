@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Inbox, Plus } from "lucide-react";
 import { ToastBanner } from "@/components/ui/ToastBanner";
 import type { CategoryRow } from "@/types/database.types";
@@ -14,6 +15,8 @@ import { TransactionItem } from "./TransactionItem";
 
 interface TransactionsClientProps {
   transactions: TransactionWithRelations[];
+  hasMore: boolean;
+  currentLimit: number;
   categories: CategoryRow[];
   members: FamilyMemberInfo[];
   mainBalance: number;
@@ -26,6 +29,8 @@ interface TransactionsClientProps {
 
 export function TransactionsClient({
   transactions,
+  hasMore,
+  currentLimit,
   categories,
   members,
   mainBalance,
@@ -35,6 +40,8 @@ export function TransactionsClient({
   currentYear,
   periodLabel,
 }: TransactionsClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editTx, setEditTx] = useState<TransactionWithRelations | null>(null);
   const [deleteTx, setDeleteTx] = useState<TransactionWithRelations | null>(null);
@@ -90,19 +97,34 @@ export function TransactionsClient({
 
       <section className="space-y-2">
         {transactions.length > 0 ? (
-          transactions.map((tx) => (
-            <TransactionItem
-              key={tx.id}
-              tx={tx}
-              members={members}
-              todayIso={todayIso}
-              onEdit={(item) => {
-                setEditTx(item);
-                setDrawerOpen(true);
-              }}
-              onDelete={(item) => setDeleteTx(item)}
-            />
-          ))
+          <>
+            {transactions.map((tx) => (
+              <TransactionItem
+                key={tx.id}
+                tx={tx}
+                members={members}
+                todayIso={todayIso}
+                onEdit={(item) => {
+                  setEditTx(item);
+                  setDrawerOpen(true);
+                }}
+                onDelete={(item) => setDeleteTx(item)}
+              />
+            ))}
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() => {
+                  const params = new URLSearchParams(searchParams.toString());
+                  params.set("limit", String(currentLimit + 30));
+                  router.replace(`/transactions?${params.toString()}`, { scroll: false });
+                }}
+                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#1C4D8D] hover:bg-slate-50 transition"
+              >
+                Muat lebih banyak
+              </button>
+            )}
+          </>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
             <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">

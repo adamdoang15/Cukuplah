@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { rateLimit } from "@/lib/redis";
 import { createFamilySchema, loginSchema } from "./schemas";
 
 export interface ActionState {
@@ -16,6 +18,12 @@ export async function loginAction(_: ActionState, formData: FormData): Promise<A
     password: formData.get("password"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Input tidak valid" };
+
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const allowed = await rateLimit(`rl:login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 900);
+  if (!allowed) {
+    return { error: "Terlalu banyak percobaan login. Silakan coba lagi dalam beberapa menit." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
