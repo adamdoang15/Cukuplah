@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { advanceDate } from "@/lib/calculations";
 import { getTodayWIB } from "@/lib/formatters";
+import { invalidateAnalyticsCache } from "@/lib/redis";
 import { confirmRecurringSchema, createRecurringSchema } from "./schemas";
 
 export interface RecurringActionResult {
@@ -101,6 +102,7 @@ export async function confirmRecurringAction(
     .eq("id", rec.id)
     .eq("family_id", workspace.family.id);
 
+  await invalidateAnalyticsCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `${rec.title} berhasil dicatat!` };
 }

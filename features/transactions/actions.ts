@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { invalidateAnalyticsCache, rateLimit } from "@/lib/redis";
 import { transactionSchema } from "./schemas";
 
 export interface TxActionResult {
@@ -27,6 +28,11 @@ export async function createTransactionAction(
   const workspace = await getCurrentWorkspace();
   if (!workspace) return { error: "Sesi atau workspace tidak ditemukan." };
 
+  const allowed = await rateLimit(`rl:tx:${workspace.user.id}`, 30, 60);
+  if (!allowed) {
+    return { error: "Terlalu banyak transaksi dicatat berurutan. Tunggu sebentar." };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_ledger_transaction", {
     p_family_id: workspace.family.id,
@@ -40,6 +46,7 @@ export async function createTransactionAction(
 
   if (error) return { error: error.message };
 
+  await invalidateAnalyticsCache(workspace.family.id);
   revalidatePath("/", "layout");
   return {
     success: `${parsed.data.type === "CASH_IN" ? "Pemasukan" : "Pengeluaran"} berhasil dicatat.`,
@@ -78,6 +85,7 @@ export async function updateTransactionAction(
 
   if (error) return { error: error.message };
 
+  await invalidateAnalyticsCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Transaksi berhasil diperbarui." };
 }
@@ -94,6 +102,7 @@ export async function deleteTransactionAction(txId: string): Promise<TxActionRes
   const { error } = await supabase.rpc("delete_ledger_transaction", { p_tx_id: txId });
   if (error) return { error: error.message };
 
+  await invalidateAnalyticsCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Transaksi dihapus & saldo otomatis dihitung ulang." };
 }

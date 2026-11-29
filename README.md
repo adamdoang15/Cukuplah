@@ -21,12 +21,14 @@
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `CRON_SECRET`
+   - *(Opsional)* `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` untuk rate limiting, cron lock, dan cache Redis (semua key otomatis memakai prefix `cukuplah:` sehingga aman berbagi instance Redis dengan aplikasi lain)
 
 3. **Jalankan migrasi database di Supabase SQL Editor secara berurutan:**
    1. `supabase/migrations/0001_initial_schema.sql`
    2. `supabase/migrations/0002_ledger_rpcs.sql`
    3. `supabase/migrations/0003_fix_public_grants.sql`
    4. `supabase/migrations/0004_security_hardening.sql`
+   5. `supabase/migrations/0005_performance_indexes_and_rpcs.sql`
 
 4. **Jalankan server development:**
    ```bash

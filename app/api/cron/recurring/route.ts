@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { advanceDate } from "@/lib/calculations";
 import { getTodayWIB } from "@/lib/formatters";
+import { acquireLock, invalidateAnalyticsCache, redisDel } from "@/lib/redis";
 
 function isValidCronAuth(authHeader: string | null, secret: string | undefined): boolean {
   if (!authHeader || !secret) return false;
@@ -16,33 +17,31 @@ async function handleCron(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const todayIso = getTodayWIB();
-  const admin = createAdminClient();
-
-  const { data: dueItems, error } = await admin
-    .from("recurring_transactions")
-    .select("*")
-    .eq("is_active", true)
-    .eq("execution_mode", "AUTO")
-    .lte("next_run_date", todayIso);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const locked = await acquireLock("lock:cron:recurring", 60);
+  if (!locked) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "locked" });
   }
 
-  let processed = 0;
-  for (const item of dueItems ?? []) {
-    if (item.last_run_date === todayIso) continue;
+  try {
+    const todayIso = getTodayWIB();
+    const admin = createAdminClient();
 
-    const { data: existing } = await admin
-      .from("transactions")
-      .select("id")
-      .eq("recurring_id", item.id)
-      .eq("transaction_date", item.next_run_date)
-      .limit(1)
-      .maybeSingle();
+    const { data: dueItems, error } = await admin
+      .from("recurring_transactions")
+      .select("*")
+      .eq("is_active", true)
+      .eq("execution_mode", "AUTO")
+      .lte("next_run_date", todayIso);
 
-    if (!existing) {
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    let processed = 0;
+    const touchedFamilies = new Set<string>();
+    for (const item of dueItems ?? []) {
+      if (item.last_run_date === todayIso) continue;
+
       const { error: rpcErr } = await admin.rpc("create_ledger_transaction", {
         p_family_id: item.family_id,
         p_type: item.type,
@@ -54,18 +53,27 @@ async function handleCron(request: Request) {
         p_recurring_id: item.id,
         p_actor_id: item.created_by,
       });
-      if (rpcErr) continue;
-      processed += 1;
+
+      // 23505 = unique index (recurring_id, transaction_date), artinya sudah pernah dicatat
+      if (rpcErr && rpcErr.code !== "23505") continue;
+      if (!rpcErr) {
+        processed += 1;
+        touchedFamilies.add(item.family_id);
+      }
+
+      const nextDate = advanceDate(item.next_run_date, item.frequency);
+      await admin
+        .from("recurring_transactions")
+        .update({ next_run_date: nextDate, last_run_date: todayIso })
+        .eq("id", item.id);
     }
 
-    const nextDate = advanceDate(item.next_run_date, item.frequency);
-    await admin
-      .from("recurring_transactions")
-      .update({ next_run_date: nextDate, last_run_date: todayIso })
-      .eq("id", item.id);
-  }
+    await Promise.all(Array.from(touchedFamilies).map((fid) => invalidateAnalyticsCache(fid)));
 
-  return NextResponse.json({ ok: true, processed, date: todayIso });
+    return NextResponse.json({ ok: true, processed, date: todayIso });
+  } finally {
+    await redisDel("lock:cron:recurring");
+  }
 }
 
 export async function POST(request: Request) {

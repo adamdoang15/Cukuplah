@@ -19,7 +19,7 @@ export async function getMonthlyBudgets(
   const endDay = new Date(year, month, 0).getDate();
   const end = `${year}-${String(month).padStart(2, "0")}-${String(endDay).padStart(2, "0")}`;
 
-  const [{ data: categories }, { data: budgetRows }, { data: txRows }] = await Promise.all([
+  const [{ data: categories }, { data: budgetRows }, { data: spentRows }] = await Promise.all([
     supabase
       .from("categories")
       .select("*")
@@ -33,20 +33,16 @@ export async function getMonthlyBudgets(
       .eq("family_id", familyId)
       .eq("year", year)
       .eq("month", month),
-    supabase
-      .from("transactions")
-      .select("category_id, amount")
-      .eq("family_id", familyId)
-      .eq("type", "CASH_OUT")
-      .gte("transaction_date", start)
-      .lte("transaction_date", end),
+    supabase.rpc("get_budget_spent_by_category", {
+      p_family_id: familyId,
+      p_start: start,
+      p_end: end,
+    }),
   ]);
 
   const spentMap = new Map<string, number>();
-  for (const tx of txRows ?? []) {
-    if (tx.category_id) {
-      spentMap.set(tx.category_id, (spentMap.get(tx.category_id) ?? 0) + tx.amount);
-    }
+  for (const row of (spentRows ?? []) as Array<{ category_id: string; spent: number }>) {
+    spentMap.set(row.category_id, Number(row.spent ?? 0));
   }
 
   const catMap = new Map((categories ?? []).map((c) => [c.id, c]));

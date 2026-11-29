@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { calcRatioPercent } from "@/lib/calculations";
 import { getCurrentPeriodWIB, getMonthShortLabel } from "@/lib/formatters";
+import { redisGet, redisSet } from "@/lib/redis";
 import type { FamilyMemberInfo } from "@/features/family/queries";
 
 export type AnalyticsPeriod = "this_month" | "last_month" | "3m" | "6m" | "year";
@@ -53,64 +54,49 @@ export async function getAnalyticsData(
   period: AnalyticsPeriod,
   members: FamilyMemberInfo[],
 ) {
+  const cacheKey = `analytics:${familyId}:${period}`;
+  type AnalyticsSummaryJson = {
+    cashIn?: number;
+    cashOut?: number;
+    savingsDeposit?: number;
+    breakdown?: ExpenseSlice[];
+    members?: Array<{ user_id: string; count: number; total: number }>;
+    trend?: Array<{ month_key: string; cash_in: number; cash_out: number }>;
+  };
+
   const { year, month, today } = getCurrentPeriodWIB();
-  const { start, end } = getDateRange(period);
-  const trendStartDt = new Date(year, month - 6, 1);
-  const trendStart = `${trendStartDt.getFullYear()}-${String(trendStartDt.getMonth() + 1).padStart(2, "0")}-01`;
-  const minStart = start < trendStart ? start : trendStart;
+  let summary = await redisGet<AnalyticsSummaryJson>(cacheKey);
 
-  const supabase = await createClient();
-  const { data: rows } = await supabase
-    .from("transactions")
-    .select("type, amount, category_id, transaction_date, created_by, category:categories(name, color)")
-    .eq("family_id", familyId)
-    .gte("transaction_date", minStart)
-    .lte("transaction_date", today);
+  if (!summary) {
+    const { start, end } = getDateRange(period);
+    const trendStartDt = new Date(year, month - 6, 1);
+    const trendStart = `${trendStartDt.getFullYear()}-${String(trendStartDt.getMonth() + 1).padStart(2, "0")}-01`;
 
-  const txRows = (rows ?? []).map((r) => ({
-    ...r,
-    category: Array.isArray(r.category) ? (r.category[0] ?? null) : r.category,
-  }));
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("get_analytics_summary", {
+      p_family_id: familyId,
+      p_start: start,
+      p_end: end,
+      p_trend_start: trendStart,
+      p_trend_end: today,
+    });
 
-  let cashIn = 0;
-  let cashOut = 0;
-  let savingsDeposit = 0;
-  const catTotals = new Map<string, ExpenseSlice>();
+    summary = (data ?? {}) as AnalyticsSummaryJson;
+    await redisSet(cacheKey, summary, 300);
+  }
+
+  const cashIn = Number(summary.cashIn ?? 0);
+  const cashOut = Number(summary.cashOut ?? 0);
+  const savingsDeposit = Number(summary.savingsDeposit ?? 0);
+
   const memberMap = new Map(
     members.map((m) => [m.userId, { name: m.fullName.split(" ")[0], color: m.color, count: 0, total: 0 }]),
   );
-
-  for (const tx of txRows) {
-    if (tx.transaction_date < start || tx.transaction_date > end) continue;
-    if (tx.type === "CASH_IN") cashIn += tx.amount;
-    else if (tx.type === "CASH_OUT") {
-      cashOut += tx.amount;
-      const cid = tx.category_id ?? "other";
-      const cur = catTotals.get(cid) ?? {
-        id: cid,
-        name: tx.category?.name ?? "Lainnya",
-        color: tx.category?.color ?? "#64748B",
-        amount: 0,
-      };
-      cur.amount += tx.amount;
-      catTotals.set(cid, cur);
-    } else if (tx.type === "SAVINGS_DEPOSIT") {
-      savingsDeposit += tx.amount;
-    } else if (tx.type === "SAVINGS_EXPENSE") {
-      const cur = catTotals.get("savings_realization") ?? {
-        id: "savings_realization",
-        name: "Pemakaian Tabungan",
-        color: "#D97706",
-        amount: 0,
-      };
-      cur.amount += tx.amount;
-      catTotals.set("savings_realization", cur);
-    }
-
-    const mc = memberMap.get(tx.created_by);
+  for (const row of summary.members ?? []) {
+    const mc = memberMap.get(row.user_id);
     if (mc) {
-      mc.count += 1;
-      mc.total += tx.amount;
+      mc.count = Number(row.count ?? 0);
+      mc.total = Number(row.total ?? 0);
     }
   }
 
@@ -120,15 +106,18 @@ export async function getAnalyticsData(
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     trendMap.set(key, { label: getMonthShortLabel(d.getMonth() + 1), cashIn: 0, cashOut: 0 });
   }
-  for (const tx of txRows) {
-    const key = tx.transaction_date.slice(0, 7);
-    const pt = trendMap.get(key);
-    if (!pt) continue;
-    if (tx.type === "CASH_IN") pt.cashIn += tx.amount;
-    else if (tx.type === "CASH_OUT") pt.cashOut += tx.amount;
+  for (const row of summary.trend ?? []) {
+    const pt = trendMap.get(row.month_key);
+    if (pt) {
+      pt.cashIn = Number(row.cash_in ?? 0);
+      pt.cashOut = Number(row.cash_out ?? 0);
+    }
   }
 
-  const expenseBreakdown = Array.from(catTotals.values()).sort((a, b) => b.amount - a.amount);
+  const expenseBreakdown: ExpenseSlice[] = (summary.breakdown ?? []).map((item) => ({
+    ...item,
+    amount: Number(item.amount ?? 0),
+  }));
   const totalBreakdown = expenseBreakdown.reduce((s, item) => s + item.amount, 0);
   const totalTxCount = Array.from(memberMap.values()).reduce((s, m) => s + m.count, 0);
 

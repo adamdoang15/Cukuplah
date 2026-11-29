@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { invalidateCategoriesCache, rateLimit } from "@/lib/redis";
 import { createCategorySchema, createMemberSchema, updateCategorySchema } from "./schemas";
 
 export interface SettingsActionResult {
@@ -27,6 +28,11 @@ export async function createFamilyMemberAction(
   if (!workspace) return { error: "Sesi berakhir." };
   if (!workspace.isHead) {
     return { error: "Hanya Kepala Keluarga yang dapat menambahkan akun anggota." };
+  }
+
+  const allowed = await rateLimit(`rl:addmember:${workspace.user.id}`, 10, 3600);
+  if (!allowed) {
+    return { error: "Batas penambahan anggota tercapai. Coba lagi nanti." };
   }
 
   const admin = createAdminClient();
@@ -80,6 +86,7 @@ export async function createCategoryAction(
   });
 
   if (error) return { error: error.message };
+  await invalidateCategoriesCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Kategori "${parsed.data.name}" ditambahkan.` };
 }
@@ -111,6 +118,7 @@ export async function updateCategoryAction(
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
+  await invalidateCategoriesCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Kategori "${parsed.data.name}" diperbarui.` };
 }
@@ -134,6 +142,7 @@ export async function toggleArchiveCategoryAction(
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
+  await invalidateCategoriesCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: nextArchived ? "Kategori diarsipkan." : "Kategori diaktifkan kembali." };
 }

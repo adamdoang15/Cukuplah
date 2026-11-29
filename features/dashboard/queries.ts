@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getTransactions } from "@/features/transactions/queries";
+import { getActiveCategories, getTransactions } from "@/features/transactions/queries";
 import { getDueReminders } from "@/features/recurring/queries";
 import { getSavingsGoals } from "@/features/savings/queries";
 import { getCurrentPeriodWIB } from "@/lib/formatters";
@@ -10,31 +10,23 @@ export async function getDashboardData(familyId: string) {
   const end = `${period.year}-${String(period.month).padStart(2, "0")}-${String(period.daysInMonth).padStart(2, "0")}`;
 
   const supabase = await createClient();
-  const [recentTransactions, dueReminders, goals, { data: monthTx }, { data: categories }] =
+  const [recentTransactions, dueReminders, goals, { data: cashflowRows }, categories] =
     await Promise.all([
       getTransactions(familyId, { limit: 5 }),
       getDueReminders(familyId, period.today),
       getSavingsGoals(familyId),
       supabase
-        .from("transactions")
-        .select("type, amount")
-        .eq("family_id", familyId)
-        .gte("transaction_date", start)
-        .lte("transaction_date", end),
-      supabase
-        .from("categories")
-        .select("*")
-        .eq("family_id", familyId)
-        .eq("is_archived", false)
-        .order("name", { ascending: true }),
+        .rpc("get_dashboard_cashflow", {
+          p_family_id: familyId,
+          p_start: start,
+          p_end: end,
+        })
+        .maybeSingle<{ cash_in: number; cash_out: number }>(),
+      getActiveCategories(familyId),
     ]);
 
-  let cashIn = 0;
-  let cashOut = 0;
-  for (const tx of monthTx ?? []) {
-    if (tx.type === "CASH_IN") cashIn += tx.amount;
-    else if (tx.type === "CASH_OUT") cashOut += tx.amount;
-  }
+  const cashIn = Number(cashflowRows?.cash_in ?? 0);
+  const cashOut = Number(cashflowRows?.cash_out ?? 0);
 
   const totalSavings = goals.reduce((s, g) => s + g.current_amount, 0);
 
@@ -47,6 +39,6 @@ export async function getDashboardData(familyId: string) {
     recentTransactions,
     dueReminders,
     goals,
-    categories: categories ?? [],
+    categories,
   };
 }

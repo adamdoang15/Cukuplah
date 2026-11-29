@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { FamilyRow, ProfileRow } from "@/types/database.types";
 
@@ -19,7 +20,7 @@ export interface WorkspaceContext {
 
 const MEMBER_COLORS = ["#1C4D8D", "#0F766E", "#7C3AED", "#D97706", "#E11D48"];
 
-export async function getCurrentWorkspace(): Promise<WorkspaceContext | null> {
+export const getCurrentWorkspace = cache(async (): Promise<WorkspaceContext | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -27,22 +28,15 @@ export async function getCurrentWorkspace(): Promise<WorkspaceContext | null> {
 
   if (!user) return null;
 
-  const [{ data: profile, error: profileErr }, { data: membership, error: memberErr }] =
-    await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase
-        .from("family_members")
-        .select("family_id")
-        .eq("user_id", user.id)
-        .limit(1)
-        .maybeSingle(),
-    ]);
+  const { data: membership, error: memberErr } = await supabase
+    .from("family_members")
+    .select("family_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
 
   if (memberErr) {
     throw new Error(`Gagal memeriksa keanggotaan keluarga: ${memberErr.message}`);
-  }
-  if (profileErr) {
-    throw new Error(`Gagal memuat profil: ${profileErr.message}`);
   }
 
   if (!membership?.family_id) return null;
@@ -52,7 +46,7 @@ export async function getCurrentWorkspace(): Promise<WorkspaceContext | null> {
       supabase.from("families").select("*").eq("id", membership.family_id).single(),
       supabase
         .from("family_members")
-        .select("user_id, profiles(id, full_name, avatar_url)")
+        .select("user_id, profiles(id, full_name, avatar_url, created_at)")
         .eq("family_id", membership.family_id)
         .order("joined_at", { ascending: true }),
     ]);
@@ -66,8 +60,12 @@ export async function getCurrentWorkspace(): Promise<WorkspaceContext | null> {
 
   if (!family) return null;
 
+  let currentProfile: ProfileRow | null = null;
   const members: FamilyMemberInfo[] = (memberRows ?? []).map((row, idx) => {
     const p = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    if (row.user_id === user.id && p) {
+      currentProfile = p;
+    }
     const fullName = p?.full_name || "Anggota";
     return {
       userId: row.user_id,
@@ -80,7 +78,7 @@ export async function getCurrentWorkspace(): Promise<WorkspaceContext | null> {
 
   return {
     user: { id: user.id, email: user.email ?? "" },
-    profile: profile ?? {
+    profile: currentProfile ?? {
       id: user.id,
       full_name: user.email?.split("@")[0] ?? "Anggota",
       avatar_url: null,
@@ -90,4 +88,4 @@ export async function getCurrentWorkspace(): Promise<WorkspaceContext | null> {
     isHead: family.created_by === user.id,
     members,
   };
-}
+});

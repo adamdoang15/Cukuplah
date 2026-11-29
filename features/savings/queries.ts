@@ -16,7 +16,8 @@ export async function getSavingsGoals(familyId: string): Promise<SavingsGoalRow[
 export async function getSavingsGoalDetail(
   familyId: string,
   goalId: string,
-): Promise<{ goal: SavingsGoalRow | null; transactions: TransactionWithRelations[] }> {
+  limit = 30,
+): Promise<{ goal: SavingsGoalRow | null; transactions: TransactionWithRelations[]; hasMore: boolean }> {
   const supabase = await createClient();
   const [{ data: goal }, { data: txRows }] = await Promise.all([
     supabase
@@ -38,15 +39,20 @@ export async function getSavingsGoalDetail(
       .eq("family_id", familyId)
       .eq("savings_goal_id", goalId)
       .order("transaction_date", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(limit + 1),
   ]);
 
-  const transactions: TransactionWithRelations[] = (txRows ?? []).map((row) => ({
+  const rawRows = txRows ?? [];
+  const hasMore = rawRows.length > limit;
+  const sliced = hasMore ? rawRows.slice(0, limit) : rawRows;
+
+  const transactions: TransactionWithRelations[] = sliced.map((row) => ({
     ...row,
     category: Array.isArray(row.category) ? (row.category[0] ?? null) : row.category,
     savings_goal: Array.isArray(row.savings_goal) ? (row.savings_goal[0] ?? null) : row.savings_goal,
     author: Array.isArray(row.author) ? (row.author[0] ?? null) : row.author,
   }));
 
-  return { goal: goal ?? null, transactions };
+  return { goal: goal ?? null, transactions, hasMore };
 }
