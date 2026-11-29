@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
-import { invalidateCategoriesCache, rateLimit } from "@/lib/redis";
+import { invalidateCategoriesCache, invalidateFamilyWorkspaceCache, rateLimit } from "@/lib/redis";
 import { createCategorySchema, createMemberSchema, updateCategorySchema } from "./schemas";
 
 export interface SettingsActionResult {
@@ -57,6 +57,7 @@ export async function createFamilyMemberAction(
     return { error: memberErr.message };
   }
 
+  await invalidateFamilyWorkspaceCache(workspace.family.id);
   revalidatePath("/settings");
   return { success: `Akun "${parsed.data.fullName}" berhasil ditambahkan.` };
 }

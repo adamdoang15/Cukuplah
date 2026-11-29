@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   --color-navy-950: #091a38;
   --color-navy-900: #0f2854;
   --color-navy-700: #1c4d8d;
@@ -11,6 +11,12 @@
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 .no-scrollbar::-webkit-scrollbar {

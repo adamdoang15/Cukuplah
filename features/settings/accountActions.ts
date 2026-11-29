@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
-import { rateLimit } from "@/lib/redis";
+import { invalidateFamilyWorkspaceCache, rateLimit } from "@/lib/redis";
 import {
   changePasswordSchema,
   updateFamilyNameSchema,
@@ -30,6 +30,7 @@ export async function updateProfileAction(
   if (profErr) return { error: profErr.message };
 
   await supabase.auth.updateUser({ data: { full_name: parsed.data.fullName } });
+  await invalidateFamilyWorkspaceCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Profil berhasil diperbarui." };
 }
@@ -88,6 +89,7 @@ export async function updateFamilyNameAction(
     .eq("id", workspace.family.id);
   if (error) return { error: error.message };
 
+  await invalidateFamilyWorkspaceCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: "Nama keluarga berhasil diperbarui." };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AnalyticsPeriod } from "../queries";
 
@@ -13,6 +14,8 @@ const PERIODS: { id: AnalyticsPeriod; label: string }[] = [
 
 export function PeriodFilterBar({ active }: { active: AnalyticsPeriod }) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [optimisticPeriod, setOptimisticPeriod] = useOptimistic(active);
 
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -20,12 +23,17 @@ export function PeriodFilterBar({ active }: { active: AnalyticsPeriod }) {
         <button
           key={p.id}
           type="button"
-          onClick={() => router.replace(`/analytics?period=${p.id}`)}
-          className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            active === p.id
+          onClick={() => {
+            startTransition(() => {
+              setOptimisticPeriod(p.id);
+              router.replace(`/analytics?period=${p.id}`);
+            });
+          }}
+          className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition active:scale-95 ${
+            optimisticPeriod === p.id
               ? "bg-[#0F2854] text-white shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-          }`}
+          } ${isPending && optimisticPeriod === p.id ? "opacity-80" : ""}`}
         >
           {p.label}
         </button>

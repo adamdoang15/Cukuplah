@@ -3,9 +3,29 @@ import { getActiveCategories, getTransactions } from "@/features/transactions/qu
 import { getDueReminders } from "@/features/recurring/queries";
 import { getSavingsGoals } from "@/features/savings/queries";
 import { getCurrentPeriodWIB } from "@/lib/formatters";
+import { redisGet, redisSet } from "@/lib/redis";
 
 export async function getDashboardData(familyId: string) {
   const period = getCurrentPeriodWIB();
+  const cacheKey = `dashboard:${familyId}`;
+
+  type DashboardPayload = {
+    period: typeof period;
+    totalSavings: number;
+    cashIn: number;
+    cashOut: number;
+    netCashflow: number;
+    recentTransactions: Awaited<ReturnType<typeof getTransactions>>;
+    dueReminders: Awaited<ReturnType<typeof getDueReminders>>;
+    goals: Awaited<ReturnType<typeof getSavingsGoals>>;
+    categories: Awaited<ReturnType<typeof getActiveCategories>>;
+  };
+
+  const cached = await redisGet<DashboardPayload>(cacheKey);
+  if (cached && cached.period?.today === period.today) {
+    return cached;
+  }
+
   const start = `${period.year}-${String(period.month).padStart(2, "0")}-01`;
   const end = `${period.year}-${String(period.month).padStart(2, "0")}-${String(period.daysInMonth).padStart(2, "0")}`;
 
@@ -30,7 +50,7 @@ export async function getDashboardData(familyId: string) {
 
   const totalSavings = goals.reduce((s, g) => s + g.current_amount, 0);
 
-  return {
+  const payload: DashboardPayload = {
     period,
     totalSavings,
     cashIn,
@@ -41,4 +61,7 @@ export async function getDashboardData(familyId: string) {
     goals,
     categories,
   };
+
+  redisSet(cacheKey, payload, 180);
+  return payload;
 }

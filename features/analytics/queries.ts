@@ -82,7 +82,7 @@ export async function getAnalyticsData(
     });
 
     summary = (data ?? {}) as AnalyticsSummaryJson;
-    await redisSet(cacheKey, summary, 300);
+    redisSet(cacheKey, summary, 300);
   }
 
   const cashIn = Number(summary.cashIn ?? 0);

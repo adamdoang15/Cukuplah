@@ -1,3 +1,5 @@
+import { after } from "next/server";
+
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 const KEY_PREFIX = "cukuplah:";
@@ -38,8 +40,14 @@ export async function redisGet<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function redisSet(key: string, value: unknown, ttlSec: number): Promise<void> {
-  await pipeline([["SET", withPrefix(key), JSON.stringify(value), "EX", ttlSec]]);
+export function redisSet(key: string, value: unknown, ttlSec: number): void {
+  if (!isConfigured()) return;
+  const task = () => pipeline([["SET", withPrefix(key), JSON.stringify(value), "EX", ttlSec]]);
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
 }
 
 export async function redisDel(...keys: string[]): Promise<void> {
@@ -69,6 +77,22 @@ export async function invalidateAnalyticsCache(familyId: string): Promise<void> 
   await redisDel(...ANALYTICS_PERIODS.map((p) => `analytics:${familyId}:${p}`));
 }
 
+export async function invalidateDashboardCache(familyId: string): Promise<void> {
+  await redisDel(`dashboard:${familyId}`);
+}
+
+export async function invalidateFamilyWorkspaceCache(familyId: string): Promise<void> {
+  await redisDel(`family_shared:${familyId}`);
+}
+
 export async function invalidateCategoriesCache(familyId: string): Promise<void> {
-  await redisDel(`categories:${familyId}`);
+  await redisDel(`categories:${familyId}`, `dashboard:${familyId}`);
+}
+
+export async function invalidateFamilyDataCaches(familyId: string): Promise<void> {
+  await redisDel(
+    `family_shared:${familyId}`,
+    `dashboard:${familyId}`,
+    ...ANALYTICS_PERIODS.map((p) => `analytics:${familyId}:${p}`),
+  );
 }
