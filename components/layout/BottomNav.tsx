@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_ITEMS } from "./navItems";
 
 export function BottomNav() {
   const pathname = usePathname();
+  const [optimisticHref, setOptimisticHref] = useState<{ from: string; to: string } | null>(null);
+  const currentPath =
+    optimisticHref && optimisticHref.from === pathname ? optimisticHref.to : pathname;
 
   return (
     <nav
@@ -14,11 +18,15 @@ export function BottomNav() {
     >
       <div className="grid grid-cols-5 gap-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const isActive = href === "/" ? currentPath === "/" : currentPath.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
+              prefetch={true}
+              onClick={() => {
+                if (href !== pathname) setOptimisticHref({ from: pathname, to: href });
+              }}
               className={`min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition active:scale-95 ${
                 isActive
                   ? "text-[#0F2854] bg-sky-50/90"

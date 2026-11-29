@@ -114,14 +114,17 @@ export function TransactionsClient({
             {hasMore && (
               <button
                 type="button"
+                disabled={isPending}
                 onClick={() => {
-                  const params = new URLSearchParams(searchParams.toString());
-                  params.set("limit", String(currentLimit + 30));
-                  router.replace(`/transactions?${params.toString()}`, { scroll: false });
+                  startTransition(() => {
+                    const params = new URLSearchParams(searchParams.toString());
+                    params.set("limit", String(currentLimit + 30));
+                    router.replace(`/transactions?${params.toString()}`, { scroll: false });
+                  });
                 }}
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#1C4D8D] hover:bg-slate-50 transition"
+                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#1C4D8D] hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60 transition"
               >
-                Muat lebih banyak
+                {isPending ? "Memuat..." : "Muat lebih banyak"}
               </button>
             )}
           </>

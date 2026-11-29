@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
-import { invalidateAnalyticsCache } from "@/lib/redis";
+import { invalidateDashboardCache, invalidateFamilyDataCaches } from "@/lib/redis";
 import { savingsGoalSchema, savingsTransferSchema } from "./schemas";
 
 export interface SavingsActionResult {
@@ -42,7 +42,7 @@ export async function createSavingsGoalAction(
   });
 
   if (error) return { error: error.message };
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Target tabungan "${parsed.data.name}" berhasil dibuat!` };
 }
@@ -84,7 +84,7 @@ export async function updateSavingsGoalAction(
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateDashboardCache(workspace.family.id);
   revalidatePath("/", "layout");
   return { success: `Target "${parsed.data.name}" diperbarui.` };
 }
@@ -117,7 +117,7 @@ export async function transferSavingsAction(
   });
 
   if (error) return { error: error.message };
-  await invalidateAnalyticsCache(workspace.family.id);
+  await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
 
   const label =
