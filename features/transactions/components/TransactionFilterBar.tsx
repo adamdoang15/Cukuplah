@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useRef, useTransition } from "react";
+import { useOptimistic, useRef, type TransitionStartFunction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import type { CategoryRow } from "@/types/database.types";
@@ -11,6 +11,7 @@ interface TransactionFilterBarProps {
   members: FamilyMemberInfo[];
   currentMonth: number;
   currentYear: number;
+  onTransition: TransitionStartFunction;
 }
 
 const TYPE_TABS = [
@@ -25,10 +26,10 @@ export function TransactionFilterBar({
   members,
   currentMonth,
   currentYear,
+  onTransition,
 }: TransactionFilterBarProps) {
   const router = useRouter();
   const params = useSearchParams();
-  const [isPending, startTransition] = useTransition();
   const [overrides, setOverrides] = useOptimistic<
     Record<string, string>,
     { key: string; value: string }
@@ -46,7 +47,7 @@ export function TransactionFilterBar({
     const next = new URLSearchParams(params.toString());
     if (!value || value === "ALL") next.delete(key);
     else next.set(key, value);
-    startTransition(() => {
+    onTransition(() => {
       setOverrides({ key, value: value || "ALL" });
       router.replace(`/transactions?${next.toString()}`);
     });
@@ -112,9 +113,7 @@ export function TransactionFilterBar({
       </div>
 
       <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-        <span className="text-[11px] font-semibold text-slate-500">
-          {isPending ? "Memuat..." : "Penginput:"}
-        </span>
+        <span className="text-[11px] font-semibold text-slate-500">Penginput:</span>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             type="button"

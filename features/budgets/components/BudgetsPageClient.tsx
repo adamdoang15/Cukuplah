@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { ToastBanner } from "@/components/ui/ToastBanner";
 import type { CategoryRow, SavingsGoalRow } from "@/types/database.types";
 import { copyPreviousMonthBudgetsAction } from "@/features/budgets/actions";
@@ -40,12 +39,17 @@ export function BudgetsPageClient({
   remainingDays,
   todayIso,
 }: BudgetsPageClientProps) {
-  const router = useRouter();
+  const [tab, setTab] = useState<"monthly" | "recurring">(activeSubTab);
   const [budgetModal, setBudgetModal] = useState<{ open: boolean; catId?: string }>({ open: false });
   const [newRecOpen, setNewRecOpen] = useState(false);
   const [confirmRec, setConfirmRec] = useState<RecurringWithRelations | null>(null);
   const [toast, setToast] = useState<{ msg: string; variant: "success" | "error" } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function switchTab(next: "monthly" | "recurring") {
+    setTab(next);
+    window.history.replaceState(null, "", `/budgets?tab=${next}`);
+  }
 
   function showToast(msg: string, variant: "success" | "error" = "success") {
     setToast({ msg, variant });
@@ -62,25 +66,25 @@ export function BudgetsPageClient({
       <div className="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
         <button
           type="button"
-          onClick={() => router.replace("/budgets?tab=monthly")}
-          className={`min-h-[44px] rounded-xl text-xs font-bold transition ${
-            activeSubTab === "monthly" ? "bg-white text-[#0F2854] shadow-sm" : "text-slate-600"
+          onClick={() => switchTab("monthly")}
+          className={`min-h-[44px] rounded-xl text-xs font-bold transition active:scale-95 ${
+            tab === "monthly" ? "bg-white text-[#0F2854] shadow-sm" : "text-slate-600"
           }`}
         >
           Anggaran Bulanan
         </button>
         <button
           type="button"
-          onClick={() => router.replace("/budgets?tab=recurring")}
-          className={`min-h-[44px] rounded-xl text-xs font-bold transition ${
-            activeSubTab === "recurring" ? "bg-white text-[#0F2854] shadow-sm" : "text-slate-600"
+          onClick={() => switchTab("recurring")}
+          className={`min-h-[44px] rounded-xl text-xs font-bold transition active:scale-95 ${
+            tab === "recurring" ? "bg-white text-[#0F2854] shadow-sm" : "text-slate-600"
           }`}
         >
           Transaksi Rutin
         </button>
       </div>
 
-      {activeSubTab === "monthly" ? (
+      {tab === "monthly" ? (
         <>
           <BudgetSummaryCard
             totalBudget={totalBudget}
