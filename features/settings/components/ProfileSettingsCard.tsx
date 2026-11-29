@@ -1,9 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { Bell, BellOff } from "lucide-react";
 import { ToastBanner } from "@/components/ui/ToastBanner";
 import { updateProfileAction } from "../accountActions";
 import type { SettingsActionResult } from "../actions";
+
+const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+
+function urlBase64ToUint8Array(base64: string) {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
 
 interface ProfileSettingsCardProps {
   fullName: string;
@@ -23,6 +32,81 @@ export function ProfileSettingsCard({
   isHead,
 }: ProfileSettingsCardProps) {
   const [toast, setToast] = useState<string | null>(null);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushErr, setPushErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      !VAPID_PUBLIC_KEY ||
+      typeof window === "undefined" ||
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window)
+    ) {
+      return;
+    }
+    navigator.serviceWorker
+      .getRegistration("/sw.js")
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then((sub) => {
+        setPushSupported(true);
+        setPushEnabled(Boolean(sub));
+      })
+      .catch(() => {});
+  }, []);
+
+  async function togglePush() {
+    setPushErr(null);
+    setPushBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+
+      if (existing) {
+        await fetch("/api/push/subscribe", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: existing.endpoint }),
+        });
+        await existing.unsubscribe();
+        setPushEnabled(false);
+        setToast("Notifikasi perangkat ini dimatikan.");
+        setTimeout(() => setToast(null), 3000);
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setPushErr("Izin notifikasi ditolak di browser/HP Anda.");
+        return;
+      }
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+
+      const res = await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sub.toJSON()),
+      });
+      if (!res.ok) {
+        setPushErr("Gagal mendaftarkan notifikasi.");
+        return;
+      }
+
+      setPushEnabled(true);
+      setToast("Notifikasi keluarga aktif di perangkat ini.");
+      setTimeout(() => setToast(null), 3000);
+    } catch {
+      setPushErr("Browser tidak mendukung push notifikasi.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   const [state, formAction, pending] = useActionState(
     async (prev: SettingsActionResult, formData: FormData) => {
@@ -97,6 +181,33 @@ export function ProfileSettingsCard({
           {pending ? "Menyimpan..." : "Simpan Profil"}
         </button>
       </form>
+
+      {pushSupported && (
+        <div className="pt-4 border-t border-slate-100 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold text-slate-800">Notifikasi Transaksi Keluarga</p>
+              <p className="text-[11px] text-slate-500">
+                Terima pemberitahuan saat anggota lain mencatat transaksi atau tabungan.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={togglePush}
+              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition disabled:opacity-60 ${
+                pushEnabled
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {pushEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+              {pushBusy ? "Memproses..." : pushEnabled ? "Aktif" : "Aktifkan"}
+            </button>
+          </div>
+          {pushErr && <p className="text-[11px] text-rose-600">{pushErr}</p>}
+        </div>
+      )}
     </section>
   );
 }

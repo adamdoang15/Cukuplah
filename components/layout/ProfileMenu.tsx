@@ -52,6 +52,26 @@ export function ProfileMenu({
     setTimeout(() => setToast(null), 3200);
   }
 
+  async function handleLogout() {
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+        const sub = await reg?.pushManager.getSubscription();
+        if (sub) {
+          await fetch("/api/push/subscribe", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ endpoint: sub.endpoint }),
+          });
+          await sub.unsubscribe();
+        }
+      }
+    } catch {
+      // Tetap lanjutkan logout meski gagal mencabut push
+    }
+    await logoutAction();
+  }
+
   return (
     <>
       {toast && (
@@ -134,18 +154,17 @@ export function ProfileMenu({
                 </button>
               )}
 
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  role="menuitem"
-                  className="w-full min-h-[44px] px-2.5 rounded-xl hover:bg-rose-50 flex items-center gap-3 text-sm font-semibold text-rose-600 transition text-left"
-                >
-                  <span className="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                    <LogOut className="w-4 h-4" />
-                  </span>
-                  <span>Keluar</span>
-                </button>
-              </form>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleLogout}
+                className="w-full min-h-[44px] px-2.5 rounded-xl hover:bg-rose-50 flex items-center gap-3 text-sm font-semibold text-rose-600 transition text-left"
+              >
+                <span className="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <LogOut className="w-4 h-4" />
+                </span>
+                <span>Keluar</span>
+              </button>
             </div>
           </div>
         )}

@@ -1,8 +1,11 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { formatIDR } from "@/lib/formatters";
+import { notifyFamilyMembers } from "@/lib/push";
 import { invalidateAnalyticsCache } from "@/lib/redis";
 import { savingsGoalSchema, savingsTransferSchema } from "./schemas";
 
@@ -120,6 +123,20 @@ export async function transferSavingsAction(
   await invalidateAnalyticsCache(workspace.family.id);
   revalidatePath("/", "layout");
 
+  const actionVerb =
+    parsed.data.type === "SAVINGS_DEPOSIT"
+      ? "Setor tabungan"
+      : parsed.data.type === "SAVINGS_WITHDRAW"
+        ? "Tarik tabungan"
+        : "Pakai tabungan";
+  notifyFamilyMembers({
+    familyId: workspace.family.id,
+    actorUserId: workspace.user.id,
+    title: `${workspace.profile.full_name} • ${actionVerb}`,
+    body: `${formatIDR(parsed.data.amount)}${parsed.data.note ? ` • ${parsed.data.note}` : ""}`,
+    url: "/savings",
+  });
+
   const label =
     parsed.data.type === "SAVINGS_DEPOSIT"
       ? "Setoran tabungan berhasil dicatat!"
@@ -127,4 +144,21 @@ export async function transferSavingsAction(
         ? "Penarikan ke Saldo Utama berhasil."
         : "Pemakaian dana tabungan tercatat.";
   return { success: label };
+}
+
+export async function deleteSavingsGoalAction(goalId: string): Promise<SavingsActionResult> {
+  if (!z.string().uuid().safeParse(goalId).success) {
+    return { error: "ID target tabungan tidak valid." };
+  }
+
+  const workspace = await getCurrentWorkspace();
+  if (!workspace) return { error: "Sesi berakhir." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_savings_goal", { p_goal_id: goalId });
+  if (error) return { error: error.message };
+
+  await invalidateAnalyticsCache(workspace.family.id);
+  revalidatePath("/", "layout");
+  return { success: "Target tabungan dihapus." };
 }
