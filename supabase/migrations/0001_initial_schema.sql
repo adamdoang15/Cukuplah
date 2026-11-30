@@ -1,6 +1,4 @@
--- ==========================================
--- 1. ENUM TYPES
--- ==========================================
+-- Enum types
 CREATE TYPE transaction_type AS ENUM (
   'CASH_IN',
   'CASH_OUT',
@@ -14,9 +12,7 @@ CREATE TYPE goal_status AS ENUM ('ACTIVE', 'COMPLETED', 'ARCHIVED');
 CREATE TYPE recurring_frequency AS ENUM ('WEEKLY', 'MONTHLY', 'YEARLY');
 CREATE TYPE recurring_mode AS ENUM ('AUTO', 'REMINDER');
 
--- ==========================================
--- 2. PROFILES & FAMILY WORKSPACE
--- ==========================================
+-- Profiles & family workspace
 CREATE TABLE profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name TEXT NOT NULL,
@@ -41,9 +37,7 @@ CREATE TABLE family_members (
   UNIQUE(family_id, user_id)
 );
 
--- ==========================================
--- 3. CATEGORIES & SAVINGS GOALS
--- ==========================================
+-- Categories & savings goals
 CREATE TABLE categories (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   family_id UUID NOT NULL REFERENCES families(id) ON DELETE CASCADE,
@@ -70,9 +64,7 @@ CREATE TABLE savings_goals (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ==========================================
--- 4. TRANSACTIONS (CORE LEDGER)
--- ==========================================
+-- Transactions ledger
 CREATE TABLE transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   family_id UUID NOT NULL REFERENCES families(id) ON DELETE CASCADE,
@@ -92,9 +84,7 @@ CREATE TABLE transactions (
   )
 );
 
--- ==========================================
--- 5. MONTHLY BUDGETS & RECURRING
--- ==========================================
+-- Monthly budgets & recurring
 CREATE TABLE budgets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   family_id UUID NOT NULL REFERENCES families(id) ON DELETE CASCADE,
@@ -125,17 +115,13 @@ CREATE TABLE recurring_transactions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- ==========================================
--- 6. INDEXES
--- ==========================================
+-- Indexes
 CREATE INDEX idx_transactions_family_date ON transactions(family_id, transaction_date DESC);
 CREATE INDEX idx_transactions_family_type ON transactions(family_id, type);
 CREATE INDEX idx_budgets_family_period ON budgets(family_id, year, month);
 CREATE INDEX idx_recurring_next_run ON recurring_transactions(family_id, next_run_date) WHERE is_active = TRUE;
 
--- ==========================================
--- 7. AUTO-PROFILE TRIGGER
--- ==========================================
+-- Auto-profile trigger
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -158,9 +144,7 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- ==========================================
--- 8. ROW LEVEL SECURITY (ANTI-REKURSI)
--- ==========================================
+-- Row level security (anti-rekursi)
 CREATE OR REPLACE FUNCTION public.is_family_member(target_family_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -233,9 +217,7 @@ CREATE POLICY "Family members manage recurring_transactions"
   USING (public.is_family_member(family_id))
   WITH CHECK (public.is_family_member(family_id));
 
--- ==========================================
--- 9. SCHEMA & TABLE GRANTS
--- ==========================================
+-- Schema & table grants
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;

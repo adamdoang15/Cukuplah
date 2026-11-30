@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
@@ -26,6 +27,14 @@ export async function upsertBudgetAction(
   if (!workspace) return { error: "Sesi berakhir." };
 
   const supabase = await createClient();
+  const { data: ownedCat } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", parsed.data.categoryId)
+    .eq("family_id", workspace.family.id)
+    .maybeSingle();
+  if (!ownedCat) return { error: "Kategori tidak valid." };
+
   const { error } = await supabase.from("budgets").upsert(
     {
       family_id: workspace.family.id,
@@ -47,11 +56,19 @@ export async function copyPreviousMonthBudgetsAction(
   month: number,
   year: number,
 ): Promise<BudgetActionResult> {
+  const periodParsed = z
+    .object({
+      month: z.coerce.number().int().min(1).max(12),
+      year: z.coerce.number().int().min(2024).max(2100),
+    })
+    .safeParse({ month, year });
+  if (!periodParsed.success) return { error: "Periode anggaran tidak valid." };
+
   const workspace = await getCurrentWorkspace();
   if (!workspace) return { error: "Sesi berakhir." };
 
-  const prevMonth = month === 1 ? 12 : month - 1;
-  const prevYear = month === 1 ? year - 1 : year;
+  const prevMonth = periodParsed.data.month === 1 ? 12 : periodParsed.data.month - 1;
+  const prevYear = periodParsed.data.month === 1 ? periodParsed.data.year - 1 : periodParsed.data.year;
 
   const supabase = await createClient();
   const { data: prevRows, error: fetchErr } = await supabase

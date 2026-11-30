@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { advanceDate } from "@/lib/calculations";
 import { getTodayWIB } from "@/lib/formatters";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 import { acquireLock, invalidateFamilyDataCaches, redisDel } from "@/lib/redis";
 
 function isValidCronAuth(authHeader: string | null, secret: string | undefined): boolean {
@@ -14,11 +15,13 @@ function isValidCronAuth(authHeader: string | null, secret: string | undefined):
 
 async function handleCron(request: Request) {
   if (!isValidCronAuth(request.headers.get("authorization"), process.env.CRON_SECRET)) {
+    logWarn("cron.unauthorized");
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const locked = await acquireLock("lock:cron:recurring", 60);
   if (!locked) {
+    logInfo("cron.skipped_locked");
     return NextResponse.json({ ok: true, skipped: true, reason: "locked" });
   }
 
@@ -34,6 +37,7 @@ async function handleCron(request: Request) {
       .lte("next_run_date", todayIso);
 
     if (error) {
+      logError("cron.query_failed", { message: error.message });
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
@@ -55,7 +59,10 @@ async function handleCron(request: Request) {
       });
 
       // 23505 = unique index (recurring_id, transaction_date), artinya sudah pernah dicatat
-      if (rpcErr && rpcErr.code !== "23505") continue;
+      if (rpcErr && rpcErr.code !== "23505") {
+        logError("cron.item_failed", { recurringId: item.id, message: rpcErr.message });
+        continue;
+      }
       if (!rpcErr) {
         processed += 1;
         touchedFamilies.add(item.family_id);
@@ -69,6 +76,7 @@ async function handleCron(request: Request) {
     }
 
     await Promise.all(Array.from(touchedFamilies).map((fid) => invalidateFamilyDataCaches(fid)));
+    logInfo("cron.completed", { processed, date: todayIso });
 
     return NextResponse.json({ ok: true, processed, date: todayIso });
   } finally {

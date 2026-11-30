@@ -35,7 +35,7 @@ export function AppShell({
           userColor={userColor}
           isHead={isHead}
         />
-        <main className="flex-1 overflow-y-auto no-scrollbar px-4 py-4 md:px-6 md:py-6">
+        <main className="flex-1 overflow-y-auto overscroll-y-contain no-scrollbar px-4 py-4 md:px-6 md:py-6">
           <div className="max-w-5xl mx-auto space-y-4 md:space-y-6">{children}</div>
         </main>
         <BottomNav />

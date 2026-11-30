@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { logWarn } from "@/lib/logger";
 import { rateLimit } from "@/lib/redis";
 import { createFamilySchema, loginSchema } from "./schemas";
 
@@ -22,12 +23,16 @@ export async function loginAction(_: ActionState, formData: FormData): Promise<A
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const allowed = await rateLimit(`rl:login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 900);
   if (!allowed) {
+    logWarn("auth.login_rate_limited", { ip });
     return { error: "Terlalu banyak percobaan login. Silakan coba lagi dalam beberapa menit." };
   }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: "Email atau password salah." };
+  if (error) {
+    logWarn("auth.login_failed", { ip });
+    return { error: "Email atau password salah." };
+  }
 
   redirect("/");
 }

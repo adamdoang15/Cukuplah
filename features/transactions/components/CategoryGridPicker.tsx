@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import type { CategoryRow } from "@/types/database.types";
 
@@ -27,11 +28,15 @@ export function CategoryGridPicker({
   selectedId,
   onSelect,
 }: CategoryGridPickerProps) {
-  const ordered = [...categories].sort((a, b) => {
-    const oa = CATEGORY_ORDER.get(a.name) ?? 500;
-    const ob = CATEGORY_ORDER.get(b.name) ?? 500;
-    return oa !== ob ? oa - ob : a.name.localeCompare(b.name, "id");
-  });
+  const ordered = useMemo(
+    () =>
+      [...categories].sort((a, b) => {
+        const oa = CATEGORY_ORDER.get(a.name) ?? 500;
+        const ob = CATEGORY_ORDER.get(b.name) ?? 500;
+        return oa !== ob ? oa - ob : a.name.localeCompare(b.name, "id");
+      }),
+    [categories],
+  );
 
   return (
     <div>
@@ -44,7 +49,7 @@ export function CategoryGridPicker({
               key={cat.id}
               type="button"
               onClick={() => onSelect(cat.id)}
-              className={`min-h-[68px] p-2 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition ${
+              className={`min-h-[68px] p-2 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition-transform active:scale-95 ${
                 selected
                   ? "border-[#1C4D8D] bg-sky-50/70 ring-2 ring-[#4988C4]/30"
                   : "border-slate-200 bg-white hover:bg-slate-50"

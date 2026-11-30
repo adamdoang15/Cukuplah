@@ -28,15 +28,15 @@ export function BottomSheet({ open, onClose, title, subtitle, children }: Bottom
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] animate-fade-in flex flex-col justify-end md:justify-center items-center md:p-4"
+      className="fixed inset-0 z-50 bg-slate-900/55 overscroll-none animate-fade-in flex flex-col justify-end md:justify-center items-center md:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full md:max-w-md bg-white rounded-t-[28px] md:rounded-[28px] max-h-[88dvh] flex flex-col shadow-2xl animate-slide-up overflow-hidden"
+        className="w-full md:max-w-md bg-white rounded-t-[28px] md:rounded-[28px] max-h-[88dvh] flex flex-col shadow-xl animate-slide-up overflow-hidden will-change-transform"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="md:hidden w-10 h-1 rounded-full bg-slate-300 mx-auto mt-2.5 mb-1 shrink-0" />
-        <div className="overflow-y-auto no-scrollbar px-5 pb-6 pt-2">
+        <div className="overflow-y-auto overscroll-contain touch-pan-y no-scrollbar px-5 pb-6 pt-2">
           {title && (
             <div className="flex items-center justify-between mb-3.5">
               <div>

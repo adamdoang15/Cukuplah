@@ -39,6 +39,25 @@ export async function createRecurringAction(
 
   const dayOfMonth = Number(parsed.data.nextRunDate.split("-")[2]) || 1;
   const supabase = await createClient();
+
+  if (parsed.data.type === "SAVINGS_DEPOSIT" && parsed.data.savingsGoalId) {
+    const { data: ownedGoal } = await supabase
+      .from("savings_goals")
+      .select("id")
+      .eq("id", parsed.data.savingsGoalId)
+      .eq("family_id", workspace.family.id)
+      .maybeSingle();
+    if (!ownedGoal) return { error: "Target tabungan tidak valid." };
+  } else if (parsed.data.categoryId) {
+    const { data: ownedCat } = await supabase
+      .from("categories")
+      .select("id")
+      .eq("id", parsed.data.categoryId)
+      .eq("family_id", workspace.family.id)
+      .maybeSingle();
+    if (!ownedCat) return { error: "Kategori tidak valid." };
+  }
+
   const { error } = await supabase.from("recurring_transactions").insert({
     family_id: workspace.family.id,
     title: parsed.data.title,

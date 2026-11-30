@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { formatIDR } from "@/lib/formatters";
+import { logError, logWarn } from "@/lib/logger";
 import { notifyFamilyMembers } from "@/lib/push";
 import { invalidateFamilyDataCaches, rateLimit } from "@/lib/redis";
 import { transactionSchema } from "./schemas";
@@ -32,6 +33,7 @@ export async function createTransactionAction(
 
   const allowed = await rateLimit(`rl:tx:${workspace.user.id}`, 30, 60);
   if (!allowed) {
+    logWarn("tx.rate_limited", { userId: workspace.user.id });
     return { error: "Terlalu banyak transaksi dicatat berurutan. Tunggu sebentar." };
   }
 
@@ -46,7 +48,10 @@ export async function createTransactionAction(
     p_note: parsed.data.note || null,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    logError("tx.create_failed", { familyId: workspace.family.id, message: error.message });
+    return { error: error.message };
+  }
 
   await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
@@ -92,7 +97,10 @@ export async function updateTransactionAction(
     p_note: parsed.data.note || null,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    logError("tx.update_failed", { familyId: workspace.family.id, message: error.message });
+    return { error: error.message };
+  }
 
   await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");
@@ -116,7 +124,10 @@ export async function deleteTransactionAction(txId: string): Promise<TxActionRes
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_ledger_transaction", { p_tx_id: txId });
-  if (error) return { error: error.message };
+  if (error) {
+    logError("tx.delete_failed", { familyId: workspace.family.id, message: error.message });
+    return { error: error.message };
+  }
 
   await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");

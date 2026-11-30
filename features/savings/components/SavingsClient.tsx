@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import { PiggyBank } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ToastBanner } from "@/components/ui/ToastBanner";
+import { AssetsTabPanel } from "@/features/assets/components/AssetsTabPanel";
 import { formatIDR } from "@/lib/formatters";
-import type { SavingsGoalRow } from "@/types/database.types";
+import type { FamilyAssetRow, SavingsGoalRow } from "@/types/database.types";
 import { deleteSavingsGoalAction } from "../actions";
 import { NewGoalModal } from "./NewGoalModal";
 import { SavingsActionDrawer, type SavingsActionType } from "./SavingsActionDrawer";
@@ -13,7 +14,9 @@ import { SavingsGoalCard } from "./SavingsGoalCard";
 import { SavingsSummaryCard } from "./SavingsSummaryCard";
 
 interface SavingsClientProps {
+  initialTab: "goals" | "assets";
   goals: SavingsGoalRow[];
+  assets: FamilyAssetRow[];
   mainBalance: number;
   currentYear: number;
   currentMonth: number;
@@ -21,12 +24,15 @@ interface SavingsClientProps {
 }
 
 export function SavingsClient({
+  initialTab,
   goals,
+  assets,
   mainBalance,
   currentYear,
   currentMonth,
   todayIso,
 }: SavingsClientProps) {
+  const [tab, setTab] = useState<"goals" | "assets">(initialTab);
   const [goalModal, setGoalModal] = useState<{ open: boolean; editGoal: SavingsGoalRow | null }>({
     open: false,
     editGoal: null,
@@ -59,42 +65,74 @@ export function SavingsClient({
     });
   }
 
+  function switchTab(next: "goals" | "assets") {
+    setTab(next);
+    window.history.replaceState(null, "", `/savings?tab=${next}`);
+  }
+
   return (
     <div className="space-y-3.5">
       {toast && <ToastBanner message={toast.msg} variant={toast.variant} />}
 
-      <SavingsSummaryCard
-        totalSavings={totalSavings}
-        totalTarget={totalTarget}
-        mainBalance={mainBalance}
-        onNewGoal={() => setGoalModal({ open: true, editGoal: null })}
-      />
+      <div className="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => switchTab("goals")}
+          className={`min-h-[44px] rounded-xl text-xs font-bold transition active:scale-95 ${
+            tab === "goals" ? "bg-white text-[#0F2854] shadow-sm" : "text-slate-600"
+          }`}
+        >
+          Target Tabungan
+        </button>
+        <button
+          type="button"
+          onClick={() => switchTab("assets")}
+          className={`min-h-[44px] rounded-xl text-xs font-bold transition active:scale-95 ${
+            tab === "assets" ? "bg-white text-[#0F2854] shadow-sm" : "text-slate-600"
+          }`}
+        >
+          Aset Keluarga
+        </button>
+      </div>
 
-      {goals.length > 0 ? (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-          {goals.map((goal) => (
-            <SavingsGoalCard
-              key={goal.id}
-              goal={goal}
-              currentYear={currentYear}
-              currentMonth={currentMonth}
-              todayIso={todayIso}
-              onEdit={(g) => setGoalModal({ open: true, editGoal: g })}
-              onDelete={(g) => setDeleteGoal(g)}
-              onAction={(type, goalId) => setActionModal({ open: true, type, goalId })}
-            />
-          ))}
-        </section>
+      {tab === "assets" ? (
+        <AssetsTabPanel assets={assets} todayIso={todayIso} onToast={showToast} />
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-          <div className="w-11 h-11 rounded-2xl bg-sky-50 text-[#1C4D8D] mx-auto flex items-center justify-center">
-            <PiggyBank className="w-5 h-5" />
-          </div>
-          <p className="text-xs font-bold text-slate-800">Belum Ada Target Tabungan</p>
-          <p className="text-[11px] text-slate-500">
-            Buat target tabungan seperti Dana Darurat atau Biaya Sekolah.
-          </p>
-        </div>
+        <>
+          <SavingsSummaryCard
+            totalSavings={totalSavings}
+            totalTarget={totalTarget}
+            mainBalance={mainBalance}
+            onNewGoal={() => setGoalModal({ open: true, editGoal: null })}
+          />
+
+          {goals.length > 0 ? (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+              {goals.map((goal) => (
+                <SavingsGoalCard
+                  key={goal.id}
+                  goal={goal}
+                  currentYear={currentYear}
+                  currentMonth={currentMonth}
+                  todayIso={todayIso}
+                  onEdit={(g) => setGoalModal({ open: true, editGoal: g })}
+                  onDelete={(g) => setDeleteGoal(g)}
+                  onAction={(type, goalId) => setActionModal({ open: true, type, goalId })}
+                />
+              ))}
+            </section>
+          ) : (
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+              <div className="w-11 h-11 rounded-2xl bg-sky-50 text-[#1C4D8D] mx-auto flex items-center justify-center">
+                <PiggyBank className="w-5 h-5" />
+              </div>
+              <p className="text-xs font-bold text-slate-800">Belum Ada Target Tabungan</p>
+              <p className="text-[11px] text-slate-500">
+                Buat target tabungan seperti Dana Darurat atau Biaya Sekolah.
+              </p>
+            </div>
+          )}
+        </>
       )}
 
       <NewGoalModal

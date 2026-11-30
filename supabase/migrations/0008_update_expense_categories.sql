@@ -1,6 +1,4 @@
--- ==========================================
--- 1. MIGRATE EXISTING FAMILIES' EXPENSE CATEGORIES
--- ==========================================
+-- Migrate existing families' expense categories
 DO $$
 DECLARE
   v_fam RECORD;
@@ -68,9 +66,7 @@ BEGIN
   END LOOP;
 END $$;
 
--- ==========================================
--- 2. UPDATE DEFAULT CATEGORIES FOR NEW FAMILIES
--- ==========================================
+-- Update default categories for new families
 CREATE OR REPLACE FUNCTION public.create_family_with_defaults(p_family_name TEXT)
 RETURNS UUID
 LANGUAGE plpgsql
