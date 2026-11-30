@@ -1,6 +1,4 @@
--- ==========================================
--- PUSH SUBSCRIPTIONS (PRIVATE PER USER)
--- ==========================================
+-- Push subscriptions (private per user)
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   family_id UUID NOT NULL REFERENCES families(id) ON DELETE CASCADE,

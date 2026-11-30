@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { logInfo, logWarn } from "@/lib/logger";
 import { invalidateFamilyWorkspaceCache, rateLimit } from "@/lib/redis";
 import {
   changePasswordSchema,
@@ -51,6 +52,7 @@ export async function changePasswordAction(
 
   const allowed = await rateLimit(`rl:pw:${workspace.user.id}`, 5, 900);
   if (!allowed) {
+    logWarn("auth.password_rate_limited", { userId: workspace.user.id });
     return { error: "Terlalu banyak percobaan ubah sandi. Coba lagi nanti." };
   }
 
@@ -59,13 +61,17 @@ export async function changePasswordAction(
     email: workspace.user.email,
     password: parsed.data.currentPassword,
   });
-  if (verifyErr) return { error: "Kata sandi saat ini salah." };
+  if (verifyErr) {
+    logWarn("auth.password_verify_failed", { userId: workspace.user.id });
+    return { error: "Kata sandi saat ini salah." };
+  }
 
   const { error: updErr } = await supabase.auth.updateUser({
     password: parsed.data.newPassword,
   });
   if (updErr) return { error: updErr.message };
 
+  logInfo("auth.password_changed", { userId: workspace.user.id });
   return { success: "Kata sandi berhasil diubah." };
 }
 

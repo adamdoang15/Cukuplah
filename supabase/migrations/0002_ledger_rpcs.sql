@@ -1,6 +1,4 @@
--- ==========================================
--- 1. CREATE FAMILY WITH DEFAULT CATEGORIES
--- ==========================================
+-- Create family with default categories
 CREATE OR REPLACE FUNCTION public.create_family_with_defaults(p_family_name TEXT)
 RETURNS UUID
 LANGUAGE plpgsql
@@ -49,9 +47,7 @@ BEGIN
 END;
 $$;
 
--- ==========================================
--- 2. JOIN FAMILY BY INVITE CODE
--- ==========================================
+-- Join family by invite code
 CREATE OR REPLACE FUNCTION public.join_family_by_code(p_invite_code TEXT)
 RETURNS UUID
 LANGUAGE plpgsql
@@ -82,9 +78,7 @@ BEGIN
 END;
 $$;
 
--- ==========================================
--- 3. INTERNAL ATOMIC LEDGER HELPER
--- ==========================================
+-- Internal atomic ledger helper
 CREATE OR REPLACE FUNCTION public._apply_ledger_delta(
   p_family_id UUID,
   p_type transaction_type,
@@ -184,9 +178,7 @@ BEGIN
 END;
 $$;
 
--- ==========================================
--- 4. PUBLIC ATOMIC LEDGER RPCs
--- ==========================================
+-- Public atomic ledger RPCs
 CREATE OR REPLACE FUNCTION public.create_ledger_transaction(
   p_family_id UUID,
   p_type transaction_type,

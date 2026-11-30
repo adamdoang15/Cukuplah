@@ -33,6 +33,7 @@
    6. `supabase/migrations/0006_push_subscriptions.sql`
    7. `supabase/migrations/0007_delete_savings_goal_rpc.sql`
    8. `supabase/migrations/0008_update_expense_categories.sql`
+   9. `supabase/migrations/0009_family_assets.sql`
 
 4. **Jalankan server development:**
    ```bash

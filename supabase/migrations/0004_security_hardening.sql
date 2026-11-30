@@ -1,6 +1,4 @@
--- ==========================================
--- SECURITY HARDENING FOR RPCs & FUNCTIONS
--- ==========================================
+-- Security hardening for RPCs & functions
 
 -- 1. Hapus fungsi gabung kode undangan (pendaftaran tertutup)
 DROP FUNCTION IF EXISTS public.join_family_by_code(TEXT);

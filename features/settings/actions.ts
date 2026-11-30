@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 import { invalidateCategoriesCache, invalidateFamilyWorkspaceCache, rateLimit } from "@/lib/redis";
 import { createCategorySchema, createMemberSchema, updateCategorySchema } from "./schemas";
 
@@ -32,6 +33,7 @@ export async function createFamilyMemberAction(
 
   const allowed = await rateLimit(`rl:addmember:${workspace.user.id}`, 10, 3600);
   if (!allowed) {
+    logWarn("family.add_member_rate_limited", { userId: workspace.user.id });
     return { error: "Batas penambahan anggota tercapai. Coba lagi nanti." };
   }
 
@@ -44,6 +46,10 @@ export async function createFamilyMemberAction(
   });
 
   if (createErr || !created.user) {
+    logError("family.add_member_failed", {
+      familyId: workspace.family.id,
+      message: createErr?.message ?? "createUser failed",
+    });
     return { error: createErr?.message ?? "Gagal membuat akun pengguna." };
   }
 
@@ -54,9 +60,14 @@ export async function createFamilyMemberAction(
 
   if (memberErr) {
     await admin.auth.admin.deleteUser(created.user.id);
+    logError("family.add_member_link_failed", {
+      familyId: workspace.family.id,
+      message: memberErr.message,
+    });
     return { error: memberErr.message };
   }
 
+  logInfo("family.member_added", { familyId: workspace.family.id, newUserId: created.user.id });
   await invalidateFamilyWorkspaceCache(workspace.family.id);
   revalidatePath("/settings");
   return { success: `Akun "${parsed.data.fullName}" berhasil ditambahkan.` };

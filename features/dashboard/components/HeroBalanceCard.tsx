@@ -21,8 +21,8 @@ export function HeroBalanceCard({
 
   return (
     <section className="hero-gradient rounded-[26px] p-5 text-white relative overflow-hidden shadow-[0_14px_32px_-10px_rgba(15,40,84,0.45)]">
-      <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#BDE8F5]/20 blur-2xl pointer-events-none" />
-      <div className="absolute -bottom-12 -left-10 w-40 h-40 rounded-full bg-[#4988C4]/25 blur-2xl pointer-events-none" />
+      <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-[#BDE8F5]/10 pointer-events-none" />
+      <div className="absolute -bottom-12 -left-10 w-40 h-40 rounded-full bg-[#4988C4]/15 pointer-events-none" />
 
       <div className="relative z-10">
         <div className="flex items-center justify-between">

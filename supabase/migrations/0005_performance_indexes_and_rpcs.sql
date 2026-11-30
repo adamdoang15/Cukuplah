@@ -1,6 +1,4 @@
--- ==========================================
--- 1. PERFORMANCE INDEXES
--- ==========================================
+-- Performance indexes
 DROP INDEX IF EXISTS idx_transactions_family_date;
 
 CREATE INDEX IF NOT EXISTS idx_transactions_family_date_created
@@ -20,9 +18,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_recurring_date_uniq
 CREATE INDEX IF NOT EXISTS idx_family_members_user_id
   ON family_members(user_id);
 
--- ==========================================
--- 2. RLS INITPLAN OPTIMIZATION
--- ==========================================
+-- RLS initPlan optimization
 CREATE OR REPLACE FUNCTION public.is_family_member(target_family_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -55,9 +51,7 @@ CREATE POLICY "Users can update own profile"
   USING (id = (SELECT auth.uid()))
   WITH CHECK (id = (SELECT auth.uid()));
 
--- ==========================================
--- 3. AGGREGATION RPCs (SECURITY INVOKER)
--- ==========================================
+-- Aggregation RPCs (security invoker)
 CREATE OR REPLACE FUNCTION public.get_dashboard_cashflow(
   p_family_id UUID,
   p_start DATE,

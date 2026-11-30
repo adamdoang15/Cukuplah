@@ -95,3 +95,26 @@ export interface RecurringRow {
   created_by: string;
   created_at: string;
 }
+
+export type AssetCategoryType =
+  | "GOLD"
+  | "VEHICLE"
+  | "PROPERTY"
+  | "ELECTRONIC"
+  | "INVESTMENT"
+  | "OTHER";
+
+export interface FamilyAssetRow {
+  id: string;
+  family_id: string;
+  name: string;
+  category: AssetCategoryType;
+  purchase_price: number;
+  purchase_date: string;
+  annual_depreciation_pct: number;
+  market_value: number | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}

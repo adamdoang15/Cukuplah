@@ -1,6 +1,4 @@
--- ==========================================
--- DELETE / ARCHIVE SAVINGS GOAL (ATOMIC)
--- ==========================================
+-- Delete / archive savings goal (atomic)
 CREATE OR REPLACE FUNCTION public.delete_savings_goal(p_goal_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql

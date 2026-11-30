@@ -1,7 +1,5 @@
--- ==========================================
--- GRANT SCHEMA PUBLIC TO AUTHENTICATED & SERVICE_ROLE
+-- Grant schema public to authenticated & service_role
 -- (Akses baris data tetap dibatasi oleh RLS)
--- ==========================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated, service_role;

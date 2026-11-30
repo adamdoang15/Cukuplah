@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { formatIDR } from "@/lib/formatters";
+import { logError } from "@/lib/logger";
 import { notifyFamilyMembers } from "@/lib/push";
 import { invalidateDashboardCache, invalidateFamilyDataCaches } from "@/lib/redis";
 import { savingsGoalSchema, savingsTransferSchema } from "./schemas";
@@ -156,7 +157,10 @@ export async function deleteSavingsGoalAction(goalId: string): Promise<SavingsAc
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_savings_goal", { p_goal_id: goalId });
-  if (error) return { error: error.message };
+  if (error) {
+    logError("savings.delete_failed", { familyId: workspace.family.id, message: error.message });
+    return { error: error.message };
+  }
 
   await invalidateFamilyDataCaches(workspace.family.id);
   revalidatePath("/", "layout");

@@ -1,5 +1,7 @@
 import { after } from "next/server";
 
+import { logWarn } from "@/lib/logger";
+
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 const KEY_PREFIX = "cukuplah:";
@@ -22,9 +24,15 @@ async function pipeline(commands: unknown[][]): Promise<Array<{ result: unknown 
       body: JSON.stringify(commands),
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      logWarn("redis.http_error", { status: res.status });
+      return null;
+    }
     return (await res.json()) as Array<{ result: unknown }>;
-  } catch {
+  } catch (err) {
+    logWarn("redis.fetch_error", {
+      message: err instanceof Error ? err.message : "unknown",
+    });
     return null;
   }
 }

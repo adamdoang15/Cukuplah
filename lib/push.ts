@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { sendNotification, setVapidDetails } from "web-push";
+import { logError, logInfo, logWarn } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface NotifyFamilyParams {
@@ -61,6 +62,8 @@ async function sendToFamily({ familyId, actorUserId, title, body, url = "/transa
         const status = (err as { statusCode?: number })?.statusCode;
         if (status === 404 || status === 410) {
           expiredEndpoints.push(sub.endpoint);
+        } else {
+          logWarn("push.send_failed", { familyId, statusCode: status ?? 0 });
         }
       }
     }),
@@ -68,12 +71,19 @@ async function sendToFamily({ familyId, actorUserId, title, body, url = "/transa
 
   if (expiredEndpoints.length > 0) {
     await admin.from("push_subscriptions").delete().in("endpoint", expiredEndpoints);
+    logInfo("push.cleaned_expired", { familyId, count: expiredEndpoints.length });
   }
 }
 
 export function notifyFamilyMembers(params: NotifyFamilyParams): void {
   if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
-  const task = () => sendToFamily(params).catch(() => {});
+  const task = () =>
+    sendToFamily(params).catch((err) => {
+      logError("push.dispatch_error", {
+        familyId: params.familyId,
+        message: err instanceof Error ? err.message : "unknown",
+      });
+    });
   try {
     after(task);
   } catch {

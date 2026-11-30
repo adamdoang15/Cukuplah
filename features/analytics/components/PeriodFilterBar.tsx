@@ -25,7 +25,7 @@ export function PeriodFilterBar({
 
   return (
     <>
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar">
         {PERIODS.map((p) => (
           <button
             key={p.id}

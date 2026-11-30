@@ -101,8 +101,13 @@ export function ProfileSettingsCard({
       setPushEnabled(true);
       setToast("Notifikasi keluarga aktif di perangkat ini.");
       setTimeout(() => setToast(null), 3000);
-    } catch {
-      setPushErr("Browser tidak mendukung push notifikasi.");
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? err.message : "";
+      setPushErr(
+        detail
+          ? `Gagal mengaktifkan notifikasi: ${detail}`
+          : "Browser tidak mendukung push notifikasi.",
+      );
     } finally {
       setPushBusy(false);
     }

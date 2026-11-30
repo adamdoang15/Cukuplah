@@ -72,7 +72,7 @@ export function TransactionFilterBar({
         />
       </div>
 
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar pb-0.5">
         {TYPE_TABS.map((t) => (
           <button
             key={t.id}
@@ -114,7 +114,7 @@ export function TransactionFilterBar({
 
       <div className="flex items-center justify-between pt-1 border-t border-slate-100">
         <span className="text-[11px] font-semibold text-slate-500">Penginput:</span>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar">
           <button
             type="button"
             onClick={() => setParam("member", "ALL")}
