@@ -1,12 +1,11 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentWorkspace } from "@/features/family/queries";
+import { getCurrentWorkspace, type WorkspaceContext } from "@/features/family/queries";
 import { getDashboardData } from "@/features/dashboard/queries";
 import { DashboardClient } from "@/features/dashboard/components/DashboardClient";
+import DashboardLoading from "./loading";
 
-export default async function DashboardPage() {
-  const workspace = await getCurrentWorkspace();
-  if (!workspace) redirect("/onboarding");
-
+async function DashboardContent({ workspace }: { workspace: WorkspaceContext }) {
   const data = await getDashboardData(workspace.family.id);
 
   return (
@@ -24,5 +23,16 @@ export default async function DashboardPage() {
       activeUserName={workspace.profile.full_name}
       todayIso={data.period.today}
     />
+  );
+}
+
+export default async function DashboardPage() {
+  const workspace = await getCurrentWorkspace();
+  if (!workspace) redirect("/onboarding");
+
+  return (
+    <Suspense fallback={<DashboardLoading />}>
+      <DashboardContent workspace={workspace} />
+    </Suspense>
   );
 }

@@ -23,7 +23,6 @@ export function BottomNav() {
             <Link
               key={href}
               href={href}
-              prefetch={true}
               onClick={() => {
                 if (href !== pathname) setOptimisticHref({ from: pathname, to: href });
               }}

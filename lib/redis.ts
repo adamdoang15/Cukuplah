@@ -23,6 +23,7 @@ async function pipeline(commands: unknown[][]): Promise<Array<{ result: unknown 
       },
       body: JSON.stringify(commands),
       cache: "no-store",
+      signal: AbortSignal.timeout(1200),
     });
     if (!res.ok) {
       logWarn("redis.http_error", { status: res.status });
