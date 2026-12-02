@@ -8,10 +8,20 @@ export default function manifest(): MetadataRoute.Manifest {
     "Aplikasi pencatatan keuangan keluarga, tabungan, anggaran bulanan, dan laporan kas bersama.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F8FAFC",
+    background_color: "#FFFFFF",
     theme_color: "#0F2854",
     orientation: "portrait",
     icons: [
+      {
+        src: "/pwa-icon/192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        src: "/pwa-icon/512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
       {
         src: "/icon.svg",
         sizes: "any",
