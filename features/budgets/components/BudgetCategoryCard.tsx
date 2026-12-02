@@ -63,9 +63,9 @@ export function BudgetCategoryCard({ budget, remainingDays, onEdit }: BudgetCate
             type="button"
             onClick={() => onEdit(cat.id)}
             aria-label={`Edit batas belanja ${cat.name}`}
-            className="w-9 h-9 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center"
+            className="w-11 h-11 md:w-9 md:h-9 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>

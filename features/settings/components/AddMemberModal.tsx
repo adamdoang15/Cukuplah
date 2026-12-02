@@ -46,6 +46,7 @@ export function AddMemberModal({ open, onClose, onSuccess }: AddMemberModalProps
             id="mem-name"
             name="fullName"
             type="text"
+            autoComplete="name"
             required
             placeholder="Misal: Siti Rahma (Ibu)"
             className="w-full min-h-[44px] mt-1 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
@@ -59,6 +60,8 @@ export function AddMemberModal({ open, onClose, onSuccess }: AddMemberModalProps
             id="mem-email"
             name="email"
             type="email"
+            autoComplete="email"
+            spellCheck={false}
             required
             placeholder="ibu@keluarga.id"
             className="w-full min-h-[44px] mt-1 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
@@ -72,6 +75,7 @@ export function AddMemberModal({ open, onClose, onSuccess }: AddMemberModalProps
             id="mem-pass"
             name="password"
             type="password"
+            autoComplete="new-password"
             required
             minLength={6}
             placeholder="Minimal 6 karakter"

@@ -61,10 +61,12 @@ export function TransactionFilterBar({
   return (
     <section className="bg-white rounded-2xl border border-slate-200/80 p-3 space-y-2.5 shadow-sm">
       <div className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
         <input
           key={search}
-          type="text"
+          type="search"
+          aria-label="Cari catatan, kategori, atau target tabungan"
+          enterKeyHint="search"
           defaultValue={search}
           onChange={(e) => handleSearchChange(e.target.value)}
           placeholder="Cari catatan, kategori, atau target tabungan..."
