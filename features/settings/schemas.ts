@@ -38,3 +38,8 @@ export const changePasswordSchema = z
 export const updateFamilyNameSchema = z.object({
   familyName: z.string().trim().min(2, "Nama keluarga minimal 2 karakter").max(60),
 });
+
+export const resetMemberPasswordSchema = z.object({
+  memberId: z.string().uuid("ID anggota tidak valid"),
+  newPassword: z.string().min(6, "Password minimal 6 karakter").max(100),
+});
