@@ -14,7 +14,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="md:hidden shrink-0 bg-white border-t border-slate-200/80 px-2 py-1.5 z-30"
+      className="md:hidden shrink-0 bg-white border-t border-slate-200/80 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))] z-30"
     >
       <div className="grid grid-cols-5 gap-1">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {

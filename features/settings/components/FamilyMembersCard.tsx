@@ -137,19 +137,21 @@ export function FamilyMembersCard({
                   <button
                     type="button"
                     onClick={() => setResetTarget(m)}
+                    aria-label={`Reset sandi ${m.fullName}`}
                     title={`Reset sandi ${m.fullName}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition"
+                    className="inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition"
                   >
-                    <KeyRound className="w-3.5 h-3.5" />
+                    <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Reset Sandi</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setRemoveTarget(m)}
+                    aria-label={`Hapus ${m.fullName}`}
                     title={`Hapus ${m.fullName}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 transition"
+                    className="inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 transition"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Hapus</span>
                   </button>
                 </div>
@@ -179,6 +181,7 @@ export function FamilyMembersCard({
                 id="reset-member-password"
                 name="newPassword"
                 type="password"
+                autoComplete="new-password"
                 minLength={6}
                 required
                 placeholder="Minimal 6 karakter"

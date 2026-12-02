@@ -30,7 +30,7 @@ export function CategoryGridPicker({
 }: CategoryGridPickerProps) {
   const ordered = useMemo(
     () =>
-      [...categories].sort((a, b) => {
+      categories.toSorted((a, b) => {
         const oa = CATEGORY_ORDER.get(a.name) ?? 500;
         const ob = CATEGORY_ORDER.get(b.name) ?? 500;
         return oa !== ob ? oa - ob : a.name.localeCompare(b.name, "id");

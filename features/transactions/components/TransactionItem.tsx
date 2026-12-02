@@ -108,9 +108,9 @@ export function TransactionItem({ tx, members, todayIso, onEdit, onDelete }: Tra
             type="button"
             onClick={() => onEdit?.(tx)}
             aria-label="Edit transaksi"
-            className="w-8 h-8 rounded-xl text-slate-400 hover:text-[#1C4D8D] hover:bg-sky-50 active:scale-95 transition flex items-center justify-center"
+            className="w-11 h-11 md:w-8 md:h-8 rounded-xl text-slate-400 hover:text-[#1C4D8D] hover:bg-sky-50 active:scale-95 transition flex items-center justify-center"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}
         {onDelete && (
@@ -118,9 +118,9 @@ export function TransactionItem({ tx, members, todayIso, onEdit, onDelete }: Tra
             type="button"
             onClick={() => onDelete(tx)}
             aria-label="Hapus transaksi"
-            className="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition flex items-center justify-center"
+            className="w-11 h-11 md:w-8 md:h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition flex items-center justify-center"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}
       </div>
