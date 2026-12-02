@@ -15,8 +15,8 @@ export function BrandSplash() {
     }
 
     sessionStorage.setItem("cukuplah_splashed", "1");
-    const fadeTimer = setTimeout(() => setFading(true), 450);
-    const hideTimer = setTimeout(() => setVisible(false), 650);
+    const fadeTimer = setTimeout(() => setFading(true), 150);
+    const hideTimer = setTimeout(() => setVisible(false), 300);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
@@ -28,7 +28,7 @@ export function BrandSplash() {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] bg-white flex items-center justify-center px-6 transition-opacity duration-200 ${
+      className={`fixed inset-0 z-[100] bg-white flex items-center justify-center px-6 transition-opacity duration-150 ${
         fading ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
