@@ -7,67 +7,67 @@ export function BrandLogo({ className = "w-8 h-8" }: { className?: string }) {
       className={className}
       aria-hidden="true"
     >
-      {/* Koin Rp di atas perisai */}
+      {/* Koin Rp melingkar dengan jarak di atas perisai */}
       <path
-        d="M19 25C19 16.716 24.82 10 32 10C39.18 10 45 16.716 45 25"
-        stroke="currentColor"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M22.5 25C22.5 18.925 26.753 14 32 14C37.247 14 41.5 18.925 41.5 25"
+        d="M20.8 23.5A13.5 13.5 0 1 1 43.2 23.5"
         stroke="currentColor"
         strokeWidth="2.4"
         strokeLinecap="round"
       />
+      <path
+        d="M24.4 22.8A10.2 10.2 0 1 1 39.6 22.8"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
       <text
         x="32"
-        y="24"
+        y="19.5"
         textAnchor="middle"
         fill="currentColor"
-        fontSize="10.5"
+        fontSize="9.5"
         fontWeight="800"
         fontFamily="system-ui, sans-serif"
       >
         Rp
       </text>
 
-      {/* Perisai / kantong utama */}
+      {/* Perisai utama */}
       <path
-        d="M14 29C14 26.791 15.791 25 18 25H46C48.209 25 50 26.791 50 29V41C50 49.5 41 55.5 32 58.5C23 55.5 14 49.5 14 41V29Z"
+        d="M15 30.5C15 28.3 16.8 26.5 19 26.5H45C47.2 26.5 49 28.3 49 30.5V42C49 50.2 40.5 56.2 32 59.2C23.5 56.2 15 50.2 15 42V30.5Z"
         stroke="currentColor"
-        strokeWidth="2.8"
+        strokeWidth="2.5"
         strokeLinejoin="round"
       />
 
       {/* Tab pita di kanan atas */}
       <path
-        d="M50 28H55.5L53.5 31L55.5 34H50"
+        d="M49 29H55.5L53.2 32L55.5 35H49"
         stroke="currentColor"
-        strokeWidth="2.6"
+        strokeWidth="2.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
-      {/* Siluet rumah di dalam perisai */}
+      {/* Siluet rumah kiri & kanan dengan celah pemisah di tengah */}
       <path
-        d="M20 52V40L32 32.5V57.5"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M32 34L44 41.5V51.5"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M39.5 38.5V34.5H42V40"
+        d="M20 52V41.5L30.2 34.5V58"
         stroke="currentColor"
         strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M33.8 58V34.5L44 41.5V52"
+        stroke="currentColor"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M39.5 38.4V34.5H42V40.1"
+        stroke="currentColor"
+        strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
