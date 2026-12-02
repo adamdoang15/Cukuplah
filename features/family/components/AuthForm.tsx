@@ -11,13 +11,15 @@ export function AuthForm() {
 
   return (
     <div className="w-full max-w-[400px] bg-white rounded-[28px] border border-slate-200/80 p-6 shadow-[0_20px_50px_-15px_rgba(15,40,84,0.2)] space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200/80 text-[#0F2854] flex items-center justify-center shadow-sm shrink-0">
-          <BrandLogo className="w-9 h-9" />
-        </div>
+      <div className="flex items-center justify-center gap-3 py-1">
+        <BrandLogo className="w-16 h-16 text-[#0F2854] shrink-0" />
         <div>
-          <h1 className="text-lg font-extrabold tracking-tight text-[#0F2854]">Cukuplah</h1>
-          <p className="text-xs font-medium text-slate-500">cukup hari ini, tenang masa depan</p>
+          <h1 className="text-[26px] leading-none font-extrabold tracking-tight text-[#0F2854]">
+            Cukuplah
+          </h1>
+          <p className="text-[11.5px] font-medium text-[#0F2854]/85 mt-1">
+            cukup hari ini, tenang masa depan
+          </p>
         </div>
       </div>
 
