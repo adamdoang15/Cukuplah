@@ -6,7 +6,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/features/family/queries";
 import { logError, logInfo, logWarn } from "@/lib/logger";
-import { invalidateCategoriesCache, invalidateFamilyWorkspaceCache, rateLimit, redisDel } from "@/lib/redis";
+import {
+  invalidateAnalyticsCache,
+  invalidateCategoriesCache,
+  invalidateFamilyWorkspaceCache,
+  rateLimit,
+  redisDel,
+} from "@/lib/redis";
 import {
   createCategorySchema,
   createMemberSchema,
@@ -135,7 +141,10 @@ export async function updateCategoryAction(
     .eq("family_id", workspace.family.id);
 
   if (error) return { error: error.message };
-  await invalidateCategoriesCache(workspace.family.id);
+  await Promise.all([
+    invalidateCategoriesCache(workspace.family.id),
+    invalidateAnalyticsCache(workspace.family.id),
+  ]);
   revalidatePath("/", "layout");
   return { success: `Kategori "${parsed.data.name}" diperbarui.` };
 }

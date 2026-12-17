@@ -50,6 +50,8 @@ const ICON_MAP = {
   wallet: Wallet,
 } as const;
 
+export const CATEGORY_ICON_NAMES = Object.keys(ICON_MAP);
+
 export function CategoryIcon({ name, className = "w-4 h-4" }: { name: string; className?: string }) {
   const IconComponent = ICON_MAP[name as keyof typeof ICON_MAP] ?? Tag;
   return <IconComponent className={className} />;
