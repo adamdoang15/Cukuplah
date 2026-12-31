@@ -30,7 +30,7 @@ export function DesktopSidebar({ familyName, periodLabel }: DesktopSidebarProps)
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
             </div>
             <p className="text-[11px] font-medium text-slate-500 truncate">
-              Cukuplah • {periodLabel}
+              Cukuplah
             </p>
           </div>
         </div>
