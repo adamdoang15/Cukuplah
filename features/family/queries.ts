@@ -21,6 +21,32 @@ export interface WorkspaceContext {
 
 const MEMBER_COLORS = ["#1C4D8D", "#0F766E", "#7C3AED", "#D97706", "#E11D48"];
 
+const USER_FAMILY_TTL_MS = 5 * 60 * 1000;
+const USER_FAMILY_MAX_ENTRIES = 1000;
+const localUserFamily = new Map<string, { familyId: string; expiresAt: number }>();
+
+function getLocalUserFamily(userId: string): string | null {
+  const entry = localUserFamily.get(userId);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    localUserFamily.delete(userId);
+    return null;
+  }
+  return entry.familyId;
+}
+
+function setLocalUserFamily(userId: string, familyId: string): void {
+  if (localUserFamily.size >= USER_FAMILY_MAX_ENTRIES) {
+    const oldestKey = localUserFamily.keys().next().value;
+    if (oldestKey !== undefined) localUserFamily.delete(oldestKey);
+  }
+  localUserFamily.set(userId, { familyId, expiresAt: Date.now() + USER_FAMILY_TTL_MS });
+}
+
+export function invalidateLocalUserFamilyCache(userId: string): void {
+  localUserFamily.delete(userId);
+}
+
 interface CachedSharedFamily {
   family: FamilyRow;
   members: Array<FamilyMemberInfo & { createdAt: string }>;
@@ -34,7 +60,11 @@ export const getCurrentWorkspace = cache(async (): Promise<WorkspaceContext | nu
 
   const email = typeof claimsData.claims?.email === "string" ? claimsData.claims.email : "";
 
-  let familyId = await redisGet<string>(`user_family:${userId}`);
+  let familyId = getLocalUserFamily(userId);
+  if (!familyId) {
+    familyId = await redisGet<string>(`user_family:${userId}`);
+    if (familyId) setLocalUserFamily(userId, familyId);
+  }
   if (!familyId) {
     const { data: membership, error: memberErr } = await supabase
       .from("family_members")
@@ -48,8 +78,10 @@ export const getCurrentWorkspace = cache(async (): Promise<WorkspaceContext | nu
     }
     if (!membership?.family_id) return null;
 
-    familyId = membership.family_id;
-    redisSet(`user_family:${userId}`, familyId, 3600);
+    const resolvedFamilyId = membership.family_id;
+    familyId = resolvedFamilyId;
+    setLocalUserFamily(userId, resolvedFamilyId);
+    redisSet(`user_family:${userId}`, resolvedFamilyId, 3600);
   }
 
   let shared = await redisGet<CachedSharedFamily>(`family_shared:${familyId}`);

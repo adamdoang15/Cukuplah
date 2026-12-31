@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
 import { BottomNav } from "./BottomNav";
 import { DesktopSidebar } from "./DesktopSidebar";
+import { ServiceWorkerRegister } from "./ServiceWorkerRegister";
 
 interface AppShellProps {
   familyName: string;
@@ -24,6 +25,7 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="h-[100dvh] flex bg-[#F8FAFC] overflow-hidden">
+      <ServiceWorkerRegister />
       <DesktopSidebar familyName={familyName} periodLabel={periodLabel} />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">

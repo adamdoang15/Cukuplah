@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentWorkspace } from "@/features/family/queries";
+import { getCurrentWorkspace, invalidateLocalUserFamilyCache } from "@/features/family/queries";
 import { logError, logInfo, logWarn } from "@/lib/logger";
 import {
   invalidateAnalyticsCache,
@@ -287,6 +287,7 @@ export async function removeFamilyMemberAction(memberId: string): Promise<Settin
     });
   }
 
+  invalidateLocalUserFamilyCache(memberId);
   await Promise.all([
     redisDel(`user_family:${memberId}`),
     invalidateFamilyWorkspaceCache(workspace.family.id),
